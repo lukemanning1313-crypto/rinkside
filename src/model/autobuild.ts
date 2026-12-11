@@ -1,0 +1,96 @@
+import type { AgeGroup, Category, Drill, IceArea, Plan, PlanItem } from './types.ts';
+import { AGE_GROUPS } from './types.ts';
+
+// Builds a practice from the drill bank with plain rules: no AI, no network.
+// Shape: warm-up → skating → skill blocks (weighted to the focus) → compete game → (systems for older groups) → cool-down.
+
+export interface BuildInput {
+  age: AgeGroup;
+  minutes: number;
+  players: number;
+  ice: IceArea;
+  focus: Category[];
+  recent: string[]; // drill ids used in recent plans, to keep things fresh
+  seed?: number;
+}
+
+const ICE_FITS: Record<IceArea, IceArea[]> = {
+  full: ['full', 'half', 'zone', 'neutral'],
+  half: ['half', 'zone', 'neutral'],
+  zone: ['zone', 'neutral'],
+  neutral: ['neutral', 'zone'],
+};
+
+function rng(seed: number) {
+  let s = seed >>> 0 || 1;
+  return () => {
+    s ^= s << 13; s ^= s >>> 17; s ^= s << 5;
+    return ((s >>> 0) % 100000) / 100000;
+  };
+}
+
+interface Block { cats: Category[]; share: number; focusable: boolean }
+
+export function buildPractice(bank: Drill[], inp: BuildInput, uid: () => string): { items: PlanItem[]; note?: string } {
+  const rand = rng(inp.seed ?? Date.now());
+  const older = AGE_GROUPS.indexOf(inp.age) >= AGE_GROUPS.indexOf('12U');
+  const skill: Category[] = ['puck-skills', 'passing', 'shooting', 'transition'];
+  const focusSkill = inp.focus.filter((f) => skill.includes(f));
+  const blocks: Block[] = [
+    { cats: ['warmup'], share: 0.1, focusable: false },
+    { cats: ['skating'], share: 0.15, focusable: false },
+    { cats: focusSkill.length ? focusSkill : ['puck-skills', 'passing'], share: 0.17, focusable: true },
+    { cats: focusSkill.length ? focusSkill : ['shooting', 'transition'], share: 0.17, focusable: true },
+    { cats: ['small-area'], share: 0.24, focusable: false },
+  ];
+  if (older && inp.players >= 8 && (inp.focus.includes('systems') || inp.minutes >= 60)) blocks.push({ cats: ['systems'], share: 0.12, focusable: true });
+  else blocks.push({ cats: ['small-area'], share: 0.12, focusable: false });
+  blocks.push({ cats: ['cooldown'], share: 0.05, focusable: false });
+  if (inp.focus.includes('skating')) {
+    blocks[1].share += 0.08;
+    blocks[4].share -= 0.08;
+  }
+  if (inp.focus.includes('goalie')) {
+    blocks[3].share -= 0.1;
+    blocks.splice(4, 0, { cats: ['goalie'], share: 0.1, focusable: true });
+  }
+  if (inp.minutes < 40) blocks.splice(blocks.length - 2, 1); // short practice: drop the second game/systems block
+
+  const total = blocks.reduce((a, b) => a + b.share, 0);
+  const used = new Set<string>();
+  const items: PlanItem[] = [];
+  const ageIdx = AGE_GROUPS.indexOf(inp.age);
+  const missing: string[] = [];
+
+  for (const b of blocks) {
+    const target = Math.max(4, Math.round((inp.minutes * b.share) / total));
+    const tryPick = (ageSlack: number, iceStrict: boolean) => {
+      const cands = bank.filter((d) => {
+        if (!b.cats.includes(d.category) || used.has(d.id)) return false;
+        const okAge = d.ages.some((a) => Math.abs(AGE_GROUPS.indexOf(a) - ageIdx) <= ageSlack);
+        const okIce = iceStrict ? ICE_FITS[inp.ice].includes(d.ice) : true;
+        return okAge && okIce && d.players.min <= Math.max(inp.players, 2);
+      });
+      if (!cands.length) return undefined;
+      const w = cands.map((d) => (inp.recent.includes(d.id) ? 0.3 : 1) * (d.ages.includes(inp.age) ? 1.6 : 1) * (0.5 + rand()));
+      let best = 0;
+      w.forEach((x, i) => { if (x > w[best]) best = i; });
+      return cands[best];
+    };
+    const d = tryPick(0, true) ?? tryPick(1, true) ?? tryPick(1, false) ?? tryPick(6, false);
+    if (!d) { missing.push(b.cats.join('/')); continue; }
+    used.add(d.id);
+    items.push({ id: uid(), drillId: d.id, minutes: Math.round((target + Math.min(target, d.minutes)) / 2) });
+  }
+
+  // land exactly on the requested length by nudging the longest blocks
+  let diff = inp.minutes - items.reduce((a, i) => a + i.minutes, 0);
+  const order = [...items].sort((a, b) => b.minutes - a.minutes);
+  let k = 0;
+  while (diff !== 0 && order.length && k < 200) {
+    const it = order[k % order.length];
+    if (diff > 0) { it.minutes++; diff--; } else if (it.minutes > 3) { it.minutes--; diff++; }
+    k++;
+  }
+  return { items, note: missing.length ? `No drill in the bank fit: ${missing.join(', ')}.` : undefined };
+}

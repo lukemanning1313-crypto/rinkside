@@ -1,0 +1,149 @@
+import { useEffect, useMemo, useState } from 'react';
+import type { ReactNode } from 'react';
+import type { Category, Drill } from '../model/types.ts';
+import { CATEGORIES } from '../model/types.ts';
+import { drillSvg, WHITEBOARD } from '../model/render.ts';
+import { VIEWS } from '../model/rink.ts';
+import { Icon } from './Icon.tsx';
+
+export const catInfo = (c: Category) => CATEGORIES.find((x) => x.id === c) ?? CATEGORIES[0];
+
+export function CatTag({ c }: { c: Category }) {
+  const info = catInfo(c);
+  return (
+    <span className="tag" style={{ background: info.color + '1A', color: shade(info.color) }}>
+      {info.label}
+    </span>
+  );
+}
+
+export function Tag({ children }: { children: ReactNode }) {
+  return <span className="tag">{children}</span>;
+}
+
+export function ageRange(d: Drill): string {
+  if (d.ages.length === 7) return 'All ages';
+  if (d.ages.length === 1) return d.ages[0];
+  return `${d.ages[0]}–${d.ages[d.ages.length - 1]}`;
+}
+
+export function DrillThumb({ drill, accent }: { drill: Drill; accent: string }) {
+  const html = useMemo(() => drillSvg(drill, { theme: { ...WHITEBOARD, team: accent, pass: accent } }), [drill, accent]);
+  return <div className="thumb" dangerouslySetInnerHTML={{ __html: html }} />;
+}
+
+export function DrillMeta({ d }: { d: Drill }) {
+  return (
+    <div className="meta-row">
+      <CatTag c={d.category} />
+      <Tag>{ageRange(d)}</Tag>
+      <Tag>{d.minutes} min</Tag>
+      <Tag>{VIEWS[d.ice].label}</Tag>
+      <Tag>{d.players.min === d.players.max ? d.players.min : `${d.players.min}–${d.players.max}`} players</Tag>
+    </div>
+  );
+}
+
+export function Modal({ title, onClose, children, wide }: { title: string; onClose: () => void; children: ReactNode; wide?: boolean }) {
+  useEffect(() => {
+    const k = (e: KeyboardEvent) => e.key === 'Escape' && onClose();
+    window.addEventListener('keydown', k);
+    return () => window.removeEventListener('keydown', k);
+  }, [onClose]);
+  return (
+    <div className="modal-back" onClick={onClose}>
+      <div className={'modal' + (wide ? ' modal-wide' : '')} role="dialog" aria-label={title} onClick={(e) => e.stopPropagation()}>
+        <div className="modal-head">
+          <h2>{title}</h2>
+          <button className="btn btn-ghost btn-icon" onClick={onClose} aria-label="Close">
+            <Icon name="x" />
+          </button>
+        </div>
+        <div className="modal-body">{children}</div>
+      </div>
+    </div>
+  );
+}
+
+export function Segmented<T extends string>({ value, options, onChange, label }: { value: T; options: { id: T; label: string }[]; onChange: (v: T) => void; label: string }) {
+  return (
+    <div className="seg" role="group" aria-label={label}>
+      {options.map((o) => (
+        <button key={o.id} className={o.id === value ? 'on' : ''} onClick={() => onChange(o.id)} aria-pressed={o.id === value}>
+          {o.label}
+        </button>
+      ))}
+    </div>
+  );
+}
+
+export function Stepper({ value, onChange, min = 1, max = 60, step = 1, suffix }: { value: number; onChange: (v: number) => void; min?: number; max?: number; step?: number; suffix?: string }) {
+  return (
+    <div className="stepper">
+      <button className="btn btn-ghost btn-icon" onClick={() => onChange(Math.max(min, value - step))} aria-label="Less">
+        <Icon name="minus" size={16} />
+      </button>
+      <span>
+        {value}
+        {suffix}
+      </span>
+      <button className="btn btn-ghost btn-icon" onClick={() => onChange(Math.min(max, value + step))} aria-label="More">
+        <Icon name="plus" size={16} />
+      </button>
+    </div>
+  );
+}
+
+let toastFn: ((m: string) => void) | null = null;
+export function toast(m: string) {
+  toastFn?.(m);
+}
+export function ToastHost() {
+  const [msg, setMsg] = useState<string | null>(null);
+  useEffect(() => {
+    let timer: number | undefined;
+    toastFn = (m) => {
+      setMsg(m);
+      window.clearTimeout(timer);
+      timer = window.setTimeout(() => setMsg(null), 2600);
+    };
+    return () => { toastFn = null; };
+  }, []);
+  return msg ? <div className="toast" role="status">{msg}</div> : null;
+}
+
+export function Empty({ title, children }: { title: string; children?: ReactNode }) {
+  return (
+    <div className="empty">
+      <Icon name="rink" size={36} />
+      <h3>{title}</h3>
+      {children}
+    </div>
+  );
+}
+
+export function fmtClock(sec: number): string {
+  const s = Math.max(0, Math.round(sec));
+  return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
+}
+
+export function addMinutes(hhmm: string, mins: number): string {
+  const [h, m] = hhmm.split(':').map(Number);
+  const t = h * 60 + m + mins;
+  const hh = Math.floor(t / 60) % 24;
+  const mm = t % 60;
+  const h12 = hh % 12 === 0 ? 12 : hh % 12;
+  return `${h12}:${String(mm).padStart(2, '0')}`;
+}
+
+export function fmtDate(iso: string): string {
+  const d = new Date(iso + 'T12:00:00');
+  return d.toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric' });
+}
+
+function shade(hex: string) {
+  // darken a category color for text on its tint
+  const n = parseInt(hex.slice(1), 16);
+  const r = Math.round(((n >> 16) & 255) * 0.72), g = Math.round(((n >> 8) & 255) * 0.72), b = Math.round((n & 255) * 0.72);
+  return `rgb(${r},${g},${b})`;
+}

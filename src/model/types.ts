@@ -1,0 +1,178 @@
+// The drill format. Everything the app draws, animates, plans and prints comes from these shapes.
+// Coordinates are in FEET on a 200 x 85 ft rink: x runs left to right (0..200), y top to bottom (0..85).
+
+export type P = [number, number];
+
+export type AgeGroup = '8U' | '10U' | '12U' | '14U' | '16U' | '18U' | 'Adult';
+export const AGE_GROUPS: AgeGroup[] = ['8U', '10U', '12U', '14U', '16U', '18U', 'Adult'];
+
+export type Category =
+  | 'warmup'
+  | 'skating'
+  | 'puck-skills'
+  | 'passing'
+  | 'shooting'
+  | 'transition'
+  | 'small-area'
+  | 'systems'
+  | 'goalie'
+  | 'cooldown';
+
+export const CATEGORIES: { id: Category; label: string; color: string }[] = [
+  { id: 'warmup', label: 'Warm-up', color: '#8A93A3' },
+  { id: 'skating', label: 'Skating', color: '#2E9C94' },
+  { id: 'puck-skills', label: 'Puck skills', color: '#0F8BB0' },
+  { id: 'passing', label: 'Passing', color: '#1F4FD8' },
+  { id: 'shooting', label: 'Shooting', color: '#C2410C' },
+  { id: 'transition', label: 'Transition', color: '#4338CA' },
+  { id: 'small-area', label: 'Small-area game', color: '#D7263D' },
+  { id: 'systems', label: 'Systems', color: '#7A5AF8' },
+  { id: 'goalie', label: 'Goalie', color: '#0E7490' },
+  { id: 'cooldown', label: 'Cool-down', color: '#8A93A3' },
+];
+
+export type Level = 'intro' | 'core' | 'advanced';
+
+/** full = whole sheet; half = x 100..200; zone = x 125..200 (attacking zone); neutral = x 75..125 */
+export type IceArea = 'full' | 'half' | 'zone' | 'neutral';
+
+export type TokenKind = 'player' | 'opponent' | 'goalie' | 'coach';
+export interface Token {
+  id: string;
+  kind: TokenKind;
+  /** Short label drawn in the circle: F1, D2, X, G, C, or a jersey number */
+  label: string;
+  x: number;
+  y: number;
+}
+
+export type ObjectKind = 'puck' | 'cone' | 'net' | 'tire' | 'pucks';
+export interface RinkObject {
+  id: string;
+  kind: ObjectKind;
+  x: number;
+  y: number;
+  /** Degrees, for nets. 0 = mouth facing left (like the right-hand net). */
+  rot?: number;
+}
+
+/**
+ * skate = forward skating, solid line. carry = skating with the puck, wavy line.
+ * backward = backward skating, line with hash ticks. pass = dashed. shot = double line.
+ */
+export type LineKind = 'skate' | 'carry' | 'backward' | 'pass' | 'shot';
+export const MOVE_KINDS: LineKind[] = ['skate', 'carry', 'backward'];
+
+export interface DrillLine {
+  id: string;
+  kind: LineKind;
+  /** Control points in feet. First point = where it starts. Two points draws straight; more draws a smooth curve. */
+  pts: P[];
+  /** Which step (0-based) this line plays in. Lines in the same step play at the same time. */
+  step: number;
+  /** Token that skates this line (required for skate / carry / backward). */
+  actor?: string;
+  /** Puck that travels on this pass or shot. Optional: defaults to the puck nearest the line's start. */
+  puck?: string;
+  /** Seconds to wait after the step starts before this line begins. */
+  delay?: number;
+  /** Draws a stop bar at the end (hard stop). */
+  stop?: boolean;
+}
+
+export interface GameRules {
+  teams: string;
+  area: string;
+  scoring: string;
+  rounds: string;
+  constraints: string[];
+}
+
+export interface Drill {
+  id: string;
+  name: string;
+  /** One or two plain sentences: what happens. */
+  summary: string;
+  category: Category;
+  ages: AgeGroup[];
+  level: Level;
+  /** Typical minutes in a practice */
+  minutes: number;
+  ice: IceArea;
+  /** Skaters needed to run it well (not counting goalies) */
+  players: { min: number; max: number };
+  goalies: number;
+  equipment: string[];
+  coachingPoints: string[];
+  progressions: string[];
+  /** Step labels. Its length is the number of steps. */
+  steps: string[];
+  tokens: Token[];
+  objects: RinkObject[];
+  lines: DrillLine[];
+  game?: GameRules;
+  tags: string[];
+  source?: 'bank' | 'custom';
+  updatedAt?: number;
+}
+
+export interface PlanItem {
+  id: string;
+  drillId: string;
+  minutes: number;
+  notes?: string;
+  /** Extra drills run at the same time as stations. */
+  stations?: string[];
+}
+
+export interface Plan {
+  id: string;
+  name: string;
+  date: string; // YYYY-MM-DD
+  start: string; // HH:MM
+  focus: string;
+  age: AgeGroup;
+  ice: IceArea;
+  players: number;
+  items: PlanItem[];
+  notes?: string;
+  updatedAt: number;
+}
+
+export interface Player {
+  id: string;
+  name: string;
+  number: string;
+  position: 'F' | 'D' | 'G';
+  line?: string;
+}
+
+export interface PracticeNote {
+  id: string;
+  planId?: string;
+  drillId?: string;
+  at: number;
+  text?: string;
+  /** Key of an audio blob in storage */
+  audioKey?: string;
+  playerIds?: string[];
+}
+
+export interface Attendance {
+  planId: string;
+  present: string[];
+}
+
+export interface SeasonWeek {
+  id: string;
+  weekOf: string; // YYYY-MM-DD (Monday)
+  focus: string;
+  skills: Category[];
+}
+
+export interface Settings {
+  teamName: string;
+  accent: string;
+  defaultAge: AgeGroup;
+  modules: { roster: boolean; season: boolean; notes: boolean; sharing: boolean };
+}

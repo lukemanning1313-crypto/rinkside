@@ -1,0 +1,10 @@
+{
+  "name": "Rinkside",
+  "short_name": "Rinkside",
+  "description": "Hockey practice planner, drill drawer and bench run mode.",
+  "start_url": "./",
+  "display": "standalone",
+  "background_color": "#F3F4F7",
+  "theme_color": "#1D2433",
+  "icons": [{ "src": "icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" }]
+}
