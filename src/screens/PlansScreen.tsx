@@ -42,7 +42,7 @@ export function PlansScreen() {
       <div className="page-head">
         <h1>Practice plans</h1>
         <div className="head-actions">
-          <button className="btn btn-ghost" onClick={blank}><Icon name="plus" />Blank plan</button>
+          <button className="btn btn-ghost" onClick={blank} aria-label="Blank plan"><Icon name="plus" /><span className="hide-sm">Blank plan</span></button>
           <button className="btn btn-primary" onClick={() => setBuilding(true)}><Icon name="wand" />Build a practice</button>
         </div>
       </div>
@@ -88,7 +88,7 @@ function PlanCard({ p }: { p: Plan }) {
         </div>
       </button>
       <div className="plan-card-actions">
-        <button className="btn btn-ghost btn-icon" onClick={() => go(`print/${p.id}`)} aria-label="Print"><Icon name="print" /></button>
+        <button className="btn btn-ghost btn-icon hide-sm" onClick={() => go(`print/${p.id}`)} aria-label="Print"><Icon name="print" /></button>
         <button className="btn btn-dark" onClick={() => go(`run/${p.id}`)}><Icon name="whistle" />Run</button>
       </div>
     </article>

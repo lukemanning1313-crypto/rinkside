@@ -7,7 +7,7 @@ import { shareLink } from '../store/share.ts';
 import { Icon } from '../components/Icon.tsx';
 import { DrillBoard } from '../components/DrillBoard.tsx';
 import { ShareDialog } from '../components/ShareDialog.tsx';
-import { CatTag, DrillThumb, Empty, Modal, Stepper, addMinutes, catInfo, toast } from '../components/ui.tsx';
+import { CatTag, DrillThumb, Empty, Modal, Stepper, addMinutes, catInfo, fmtDate, toast } from '../components/ui.tsx';
 import { DrillBrowser } from './DrillsScreen.tsx';
 import { DrillDetails } from './DrillScreen.tsx';
 import { BuildDialog, planMinutes } from './PlansScreen.tsx';
@@ -20,6 +20,7 @@ export function PlanScreen({ id }: { id: string }) {
   const [selected, setSelected] = useState<string | null>(null);
   const [share, setShare] = useState<string | null>(null);
   const [rebuild, setRebuild] = useState(false);
+  const [metaOpen, setMetaOpen] = useState(false);
 
   useEffect(() => {
     if (plan && !selected && plan.items[0]) setSelected(plan.items[0].id);
@@ -68,7 +69,11 @@ export function PlanScreen({ id }: { id: string }) {
         </div>
       </div>
 
-      <div className="plan-meta card">
+      <button className="plan-meta-summary card" onClick={() => setMetaOpen(!metaOpen)} aria-expanded={metaOpen}>
+        <span><b>{fmtDate(plan.date)} · {addMinutes(plan.start, 0)}</b> · {plan.age} · {plan.players} skaters · {plan.ice === 'full' ? 'Full' : plan.ice === 'half' ? 'Half' : 'One zone'} ice{plan.focus ? ` · ${plan.focus}` : ''}</span>
+        <Icon name={metaOpen ? 'up' : 'edit'} size={18} />
+      </button>
+      <div className={'plan-meta card' + (metaOpen ? ' open' : '')}>
         <label>Date<input type="date" value={plan.date} onChange={(e) => save({ date: e.target.value })} /></label>
         <label>Start<input type="time" value={plan.start} onChange={(e) => save({ start: e.target.value })} /></label>
         <label>Age<select value={plan.age} onChange={(e) => save({ age: e.target.value as AgeGroup })}>{AGE_GROUPS.map((a) => <option key={a}>{a}</option>)}</select></label>

@@ -27,6 +27,8 @@ function check(d: Drill): string[] {
   if (d.coachingPoints.length < 2 || d.coachingPoints.length > 5) e.push('2..5 coaching points');
   if (!d.steps.length) e.push('needs at least one step label');
   if (d.category === 'small-area' && !d.game) e.push('small-area games need game rules');
+  if (d.category === 'small-area' && d.game && !d.game.twist) e.push('small-area games need a twist');
+  if (d.game?.twist && d.game.twist.length > 220) e.push('twist over 220 chars');
   const tokIds = new Set<string>();
   const objIds = new Set<string>();
   for (const t of d.tokens) {

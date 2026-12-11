@@ -333,6 +333,7 @@ function DrillDetails({ d }: { d: Drill }) {
       {d.game && (
         <div className="game-card">
           <h3><Icon name="whistle" size={18} />Game rules</h3>
+          {d.game.twist && <p className="twist"><Icon name="bolt" size={18} /><span><b>Twist</b> {d.game.twist}</span></p>}
           <dl>
             <dt>Teams</dt><dd>{d.game.teams}</dd>
             <dt>Area</dt><dd>{d.game.area}</dd>
@@ -414,6 +415,7 @@ function DrillForm({ d, set }: { d: Drill; set: <K extends keyof Drill>(k: K, v:
           {(['teams', 'area', 'scoring', 'rounds'] as const).map((k) => (
             <label key={k}>{k[0].toUpperCase() + k.slice(1)}<input value={d.game?.[k] ?? ''} onChange={(e) => set('game', { teams: '', area: '', scoring: '', rounds: '', constraints: [], ...d.game, [k]: e.target.value })} /></label>
           ))}
+          <label>Twist (the one wild rule that makes it fun)<input value={d.game?.twist ?? ''} maxLength={220} onChange={(e) => set('game', { teams: '', area: '', scoring: '', rounds: '', constraints: [], ...d.game, twist: e.target.value || undefined })} /></label>
           <label>Constraints (one per line)<textarea rows={3} value={lines(d.game?.constraints ?? [])} onChange={(e) => set('game', { teams: '', area: '', scoring: '', rounds: '', ...d.game, constraints: unlines(e.target.value) })} /></label>
         </fieldset>
       )}

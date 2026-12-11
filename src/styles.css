@@ -136,7 +136,10 @@ svg.editing.tool-select { cursor: default; }
 
 /* ---------- drills library ---------- */
 .filters { display: flex; flex-wrap: wrap; gap: 8px; }
+.filter-selects { display: contents; }
 .filters select { width: auto; flex: 0 1 auto; }
+.filter-toggle { display: none; }
+.badge { display: inline-flex; align-items: center; justify-content: center; min-width: 20px; height: 20px; padding: 0 6px; border-radius: 999px; background: var(--red); color: #fff; font-size: 12px; }
 .search { flex: 1 1 240px; display: flex; align-items: center; gap: 8px; border: 1px solid #cbd1db; border-radius: 8px; background: #fff; padding-left: 11px; }
 .search input { border: none; min-height: 40px; padding-left: 0; }
 .search input:focus-visible { outline: none; }
@@ -165,6 +168,9 @@ svg.editing.tool-select { cursor: default; }
 .plain { padding-left: 18px; margin: 0; line-height: 1.5; }
 .game-card { margin-top: 14px; border: 1.5px solid var(--red); border-radius: 10px; padding: 12px 14px; background: #fff7f8; }
 .game-card h3 { display: flex; align-items: center; gap: 6px; margin: 0 0 8px; color: #b01e31; }
+.twist { display: flex; gap: 8px; align-items: flex-start; margin: 0 0 10px; padding: 9px 11px; border-radius: 8px; background: #fff3c4; color: #5a4300; font-size: 14px; line-height: 1.4; }
+.twist svg, .run-twist svg { flex: none; margin-top: 1px; color: #c98a00; }
+.run-twist { display: flex; gap: 8px; margin: 8px 0 0; padding: 9px 11px; border-radius: 8px; background: #fff3c4; font-size: 15px; line-height: 1.4; }
 .game-card dl { display: grid; grid-template-columns: auto 1fr; gap: 4px 12px; margin: 0; }
 .game-card dt { font-weight: 700; font-size: 13px; }
 .game-card dd { margin: 0; font-size: 14px; }
@@ -206,6 +212,7 @@ svg.editing.tool-select { cursor: default; }
 .plan-meta label { flex: 0 1 150px; }
 .plan-meta .grow { flex: 1 1 260px; }
 .plan-meta .stepper { margin-top: 0; }
+.plan-meta-summary { display: none; }
 .plan-layout { display: flex; flex-wrap: wrap; gap: 18px; align-items: flex-start; }
 .plan-items { flex: 999 1 560px; min-width: 0; }
 .plan-side { flex: 1 1 360px; max-width: 520px; min-width: 0; display: flex; flex-direction: column; gap: 14px; }
@@ -337,16 +344,46 @@ svg.editing.tool-select { cursor: default; }
     display: flex; position: sticky; bottom: 0; z-index: 20; background: #fff; border-top: 1px solid var(--line);
     padding: 4px 4px calc(4px + env(safe-area-inset-bottom));
   }
-  .tabs-bottom a { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 6px 0; color: var(--muted); text-decoration: none; font-size: 12px; font-weight: 600; min-height: 52px; justify-content: center; }
+  .tabs-bottom a { flex: 1; min-width: 0; display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 6px 0; color: var(--muted); text-decoration: none; font-size: 12px; font-weight: 600; min-height: 52px; justify-content: center; }
   .tabs-bottom a.on { color: var(--red); }
   .page { padding: 14px 14px 30px; }
   h1 { font-size: 26px; }
   .hide-sm { display: none; }
   .plan-list { grid-template-columns: 1fr; }
   .drill-grid { grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); gap: 10px; }
+  .filters { flex-wrap: nowrap; }
+  .search { flex: 1 1 auto; min-width: 0; }
+  .filter-toggle { display: inline-flex; flex: none; border: 1px solid #cbd1db; background: #fff; }
+  .filter-toggle.has { border-color: var(--ink); }
+  .filter-selects { display: none; }
+  .filters.open { flex-wrap: wrap; }
+  .filters.open .filter-selects { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; width: 100%; }
+  .filters.open .filter-selects select { width: 100%; }
+  .cat-chips { flex-wrap: nowrap; overflow-x: auto; margin: 10px -14px 2px; padding: 0 14px 4px; scrollbar-width: none; -webkit-overflow-scrolling: touch; }
+  .cat-chips::-webkit-scrollbar { display: none; }
+  .cat-chips .chip { flex: none; min-height: 36px; }
+  .count { margin: 4px 0 8px; }
+  .page-head { margin-bottom: 10px; gap: 8px; }
+  .page-head h1 { min-width: 0; }
+  .head-actions .btn { min-height: 40px; padding: 0 12px; }
+  .page-head > .btn-icon:first-child + h1, .page-head > .btn-icon:first-child + .title-input { flex: 1 1 calc(100% - 60px); font-size: 24px; }
+  .page-head > .btn-icon:first-child ~ .head-actions { width: 100%; margin-left: 0; justify-content: flex-end; }
+  .plan-meta-summary { display: flex; width: 100%; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 10px; text-align: left; cursor: pointer; font-size: 14px; color: var(--muted); }
+  .plan-meta-summary b { color: var(--ink); }
+  .plan-meta { display: none; gap: 8px; padding: 12px; margin-top: -4px; }
+  .plan-meta.open { display: flex; }
+  .plan-meta label { flex: 1 1 calc(50% - 8px); }
+  .plan-meta .grow { flex-basis: 100%; }
+  .card { padding: 12px; }
+  .page-head h1 { white-space: nowrap; }
+  .plan-card { padding: 10px; }
+  .plan-card-main { gap: 10px; }
+  .plan-date { width: 62px; height: 58px; }
   .drill-card .thumb { height: 110px; }
   .drill-card .thumb svg { max-height: 96px; }
-  .drill-card h3 { font-size: 17px; }
+  .drill-card h3 { font-size: 16px; }
+  .drill-card-body { padding: 9px 10px 11px; gap: 6px; }
+  .drill-card .tag { font-size: 11px; padding: 2px 7px; }
   .item { grid-template-columns: 1fr; }
   .item .thumb { display: none; }
   .item-controls { padding: 0 8px 8px 66px; justify-content: space-between; }
@@ -359,6 +396,12 @@ svg.editing.tool-select { cursor: default; }
   .roster-row { grid-template-columns: 52px 1fr 64px 44px; }
   .roster-row > :nth-child(4) { display: none; }
   .print-drills { grid-template-columns: 1fr; }
-  .toolbar { gap: 6px 8px; }
-  .tool { width: 42px; height: 42px; }
+  .toolbar { flex-wrap: nowrap; overflow-x: auto; gap: 0; margin: 0 -12px 8px; padding: 0 12px 8px; scrollbar-width: none; }
+  .toolbar::-webkit-scrollbar { display: none; }
+  .tool-group { flex-wrap: nowrap; flex: none; padding: 0 8px; border-left: 1px solid #e6e8ee; }
+  .tool-group:first-child { padding-left: 0; border-left: none; }
+  .tool-group-label { display: none; }
+  .tool { width: 42px; height: 42px; flex: none; }
+  .board-card { padding: 8px; }
+  .board-ice { padding: 3px; }
 }

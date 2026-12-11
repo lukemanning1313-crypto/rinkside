@@ -57,6 +57,7 @@ export function PrintScreen({ id }: { id: string }) {
               <div className="print-diagram" dangerouslySetInnerHTML={{ __html: drillSvg(d, { theme }) }} />
               <p>{d.summary}</p>
               {d.game && <p><b>Rules:</b> {d.game.scoring} {d.game.rounds} {d.game.constraints.join(' ')}</p>}
+              {d.game?.twist && <p><b>Twist:</b> {d.game.twist}</p>}
               <ul>{d.coachingPoints.map((c, i) => <li key={i}>{c}</li>)}</ul>
               {it.notes && <p className="print-notes">{it.notes}</p>}
             </section>

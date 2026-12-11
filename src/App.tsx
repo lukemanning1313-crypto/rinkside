@@ -65,7 +65,7 @@ export function App() {
       </header>
       <main className="main">{ready && screen}</main>
       <nav className="tabs-bottom" aria-label="Main">
-        {tabs.slice(0, 5).map((t) => (
+        {tabs.map((t) => (
           <a key={t.id} href={`#/${t.id}`} className={t.id === active ? 'on' : ''} aria-current={t.id === active ? 'page' : undefined}>
             <Icon name={t.icon} size={22} />
             <span>{t.label}</span>

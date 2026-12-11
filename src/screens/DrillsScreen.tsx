@@ -36,16 +36,22 @@ export function filterDrills(drills: Drill[], f: Filters, favorites: string[]): 
 export function DrillBrowser({ onPick, initial, pickLabel }: { onPick?: (d: Drill) => void; initial?: Partial<Filters>; pickLabel?: string }) {
   const store = useStore();
   const [f, setF] = useState<Filters>({ ...NO_FILTERS, ...initial });
+  const [open, setOpen] = useState(false);
+  const active = (f.age !== 'all' ? 1 : 0) + (f.ice !== 'all' ? 1 : 0) + (f.players ? 1 : 0) + (f.only !== 'all' ? 1 : 0);
   const list = useMemo(() => filterDrills(store.drills, f, store.data.favorites), [store.drills, f, store.data.favorites]);
   const set = <K extends keyof Filters>(k: K, v: Filters[K]) => setF((x) => ({ ...x, [k]: v }));
   const accent = store.data.settings.accent;
   return (
     <div className="browser">
-      <div className="filters">
+      <div className={'filters' + (open ? ' open' : '')}>
         <label className="search">
           <Icon name="search" size={18} />
           <input placeholder="Search drills" value={f.q} onChange={(e) => set('q', e.target.value)} aria-label="Search drills" />
         </label>
+        <button className={'btn btn-ghost filter-toggle' + (active ? ' has' : '')} onClick={() => setOpen(!open)} aria-expanded={open}>
+          <Icon name="settings" size={18} />Filters{active ? <span className="badge">{active}</span> : null}
+        </button>
+        <div className="filter-selects">
         <select value={f.age} onChange={(e) => set('age', e.target.value as Filters['age'])} aria-label="Age">
           <option value="all">All ages</option>
           {AGE_GROUPS.map((a) => <option key={a} value={a}>{a}</option>)}
@@ -63,6 +69,8 @@ export function DrillBrowser({ onPick, initial, pickLabel }: { onPick?: (d: Dril
           <option value="favorites">Favorites</option>
           <option value="mine">My drills</option>
         </select>
+        {active > 0 && <button className="btn btn-ghost btn-sm clear-filters" onClick={() => setF((x) => ({ ...NO_FILTERS, q: x.q, cat: x.cat }))}>Clear</button>}
+        </div>
       </div>
       <div className="chips cat-chips">
         <button className={'chip' + (f.cat === 'all' ? ' on' : '')} onClick={() => set('cat', 'all')}>All</button>

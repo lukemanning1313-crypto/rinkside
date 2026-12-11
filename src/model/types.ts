@@ -86,6 +86,8 @@ export interface GameRules {
   scoring: string;
   rounds: string;
   constraints: string[];
+  /** The one signature wild rule that makes the game fun (shown highlighted). */
+  twist?: string;
 }
 
 export interface Drill {

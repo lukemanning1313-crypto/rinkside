@@ -48,7 +48,7 @@ export const coreDrills: Drill[] = [
   },
   {
     id: 'sag-2v2-battle-box',
-    name: '2v2 Battle Box',
+    name: 'Battle Box 2v2',
     summary: 'Coach rims a puck into the corner. Two on two race for it; whoever wins it attacks the net, the other pair defends.',
     category: 'small-area',
     ages: ['8U', '10U', '12U', '14U', '16U', '18U', 'Adult'],
@@ -92,6 +92,7 @@ export const coreDrills: Drill[] = [
       scoring: 'Goal = 1. Goal after a pass from behind the net = 2.',
       rounds: '30-second shifts. Coach rims a new puck on every whistle.',
       constraints: ['Puck must get below the hash marks before a shot.', 'Defenders who win it must hit the coach before they can attack.'],
+      twist: 'Golden puck: once a shift the coach rims a puck wrapped in tape. A goal with it counts 3, and the pair that scores picks who gets the next puck.',
     },
     tags: ['battle', 'compete', 'puck protection'],
     source: 'bank',

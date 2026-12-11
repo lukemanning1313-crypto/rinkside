@@ -145,7 +145,8 @@ export function RunScreen({ id }: { id: string }) {
             <div className="card run-points">
               <h3>SAY THIS AT THE WHITEBOARD</h3>
               <ol>{drill.coachingPoints.slice(0, 3).map((c, i) => <li key={i}>{c}</li>)}</ol>
-              {drill.game && <p className="run-rules"><b>Rules:</b> {drill.game.scoring} {drill.game.constraints[0] ?? ''}</p>}
+              {drill.game && <p className="run-rules"><b>Scoring:</b> {drill.game.scoring}</p>}
+              {drill.game?.twist && <p className="run-twist"><Icon name="bolt" size={18} /><span><b>Twist:</b> {drill.game.twist}</span></p>}
             </div>
           )}
           {(item.stations ?? []).length > 0 && (
