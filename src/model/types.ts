@@ -176,5 +176,7 @@ export interface Settings {
   teamName: string;
   accent: string;
   defaultAge: AgeGroup;
+  /** Usual number of skaters; drives the drill library's default filter and new plans. */
+  groupSize?: number;
   modules: { roster: boolean; season: boolean; notes: boolean; sharing: boolean };
 }

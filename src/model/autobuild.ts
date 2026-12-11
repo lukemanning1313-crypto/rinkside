@@ -69,10 +69,13 @@ export function buildPractice(bank: Drill[], inp: BuildInput, uid: () => string)
         if (!b.cats.includes(d.category) || used.has(d.id)) return false;
         const okAge = d.ages.some((a) => Math.abs(AGE_GROUPS.indexOf(a) - ageIdx) <= ageSlack);
         const okIce = iceStrict ? ICE_FITS[inp.ice].includes(d.ice) : true;
-        return okAge && okIce && d.players.min <= Math.max(inp.players, 2);
+        const okSize = d.players.min <= Math.max(inp.players, 2) && (ageSlack > 1 || d.players.max >= inp.players);
+        return okAge && okIce && okSize;
       });
       if (!cands.length) return undefined;
-      const w = cands.map((d) => (inp.recent.includes(d.id) ? 0.3 : 1) * (d.ages.includes(inp.age) ? 1.6 : 1) * (0.5 + rand()));
+      // prefer drills built for this group size over ones that merely tolerate it
+      const fit = (d: Drill) => (d.tags.includes(`${inp.players} skaters`) ? 2.2 : 1) / (1 + Math.max(0, inp.players - d.players.min) / 4 + Math.max(0, d.players.max - inp.players) / 16);
+      const w = cands.map((d) => (inp.recent.includes(d.id) ? 0.3 : 1) * (d.ages.includes(inp.age) ? 1.6 : 1) * fit(d) * (0.5 + rand()));
       let best = 0;
       w.forEach((x, i) => { if (x > w[best]) best = i; });
       return cands[best];

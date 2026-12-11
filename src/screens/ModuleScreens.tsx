@@ -46,6 +46,13 @@ export function SettingsScreen() {
         <label>Usual age group
           <select value={s.defaultAge} onChange={(e) => set({ defaultAge: e.target.value as AgeGroup })}>{AGE_GROUPS.map((a) => <option key={a}>{a}</option>)}</select>
         </label>
+        <label>Usual number of skaters
+          <select value={s.groupSize ?? 0} onChange={(e) => set({ groupSize: Number(e.target.value) || undefined })}>
+            <option value={0}>Not set</option>
+            {Array.from({ length: 24 }, (_, i) => i + 2).map((n) => <option key={n} value={n}>{n} skaters</option>)}
+          </select>
+          <span className="muted hint-inline">The drill library starts filtered to drills that work with this many, best fits first. New plans start with it too.</span>
+        </label>
         <fieldset>
           <legend>Team color (your players on every diagram)</legend>
           <div className="swatches">

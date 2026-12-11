@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import type { AgeGroup, Category, Drill, IceArea } from '../model/types.ts';
 import { AGE_GROUPS, CATEGORIES } from '../model/types.ts';
 import { VIEWS } from '../model/rink.ts';
@@ -7,6 +7,7 @@ import { go } from '../store/router.ts';
 import { Icon } from '../components/Icon.tsx';
 import { CatTag, DrillThumb, Empty, Tag, ageRange } from '../components/ui.tsx';
 import { blankDrill } from './DrillScreen.tsx';
+import { DrillSheet } from '../components/DrillSheet.tsx';
 
 export interface Filters {
   q: string;
@@ -25,7 +26,7 @@ export function filterDrills(drills: Drill[], f: Filters, favorites: string[]): 
     if (f.cat !== 'all' && d.category !== f.cat) return false;
     if (f.age !== 'all' && !d.ages.includes(f.age)) return false;
     if (f.ice !== 'all' && d.ice !== f.ice) return false;
-    if (f.players && d.players.min > f.players) return false;
+    if (f.players && (d.players.min > f.players || d.players.max < f.players)) return false;
     if (f.only === 'favorites' && !favorites.includes(d.id)) return false;
     if (f.only === 'mine' && isBank(d)) return false;
     if (q && !(d.name + ' ' + d.summary + ' ' + d.tags.join(' ')).toLowerCase().includes(q)) return false;
@@ -33,12 +34,28 @@ export function filterDrills(drills: Drill[], f: Filters, favorites: string[]): 
   });
 }
 
-export function DrillBrowser({ onPick, initial, pickLabel }: { onPick?: (d: Drill) => void; initial?: Partial<Filters>; pickLabel?: string }) {
+/** With a group size set, drills built closest to that size come first. */
+export function sortForGroup(list: Drill[], n: number): Drill[] {
+  if (!n) return list;
+  const fit = (d: Drill) => (n - d.players.min) + Math.max(0, d.players.max - n) / 4 - (d.tags.includes(`${n} skaters`) ? 10 : 0);
+  return [...list].sort((a, b) => fit(a) - fit(b));
+}
+
+// The library remembers its filters while the app is open (and across reloads in the same tab).
+const FILTER_KEY = 'rinkside:filters';
+function loadFilters(): Filters | null {
+  try { const s = sessionStorage.getItem(FILTER_KEY); return s ? { ...NO_FILTERS, ...JSON.parse(s) } : null; } catch { return null; }
+}
+
+export function DrillBrowser({ onPick, initial, pickLabel, persist }: { onPick?: (d: Drill) => void; initial?: Partial<Filters>; pickLabel?: string; persist?: boolean }) {
   const store = useStore();
-  const [f, setF] = useState<Filters>({ ...NO_FILTERS, ...initial });
+  const groupSize = store.data.settings.groupSize ?? 0;
+  const [f, setF] = useState<Filters>(() => (persist && loadFilters()) || { ...NO_FILTERS, players: groupSize, ...initial });
   const [open, setOpen] = useState(false);
+  const [sheet, setSheet] = useState<number | null>(null);
+  useEffect(() => { if (persist) sessionStorage.setItem(FILTER_KEY, JSON.stringify(f)); }, [f, persist]);
   const active = (f.age !== 'all' ? 1 : 0) + (f.ice !== 'all' ? 1 : 0) + (f.players ? 1 : 0) + (f.only !== 'all' ? 1 : 0);
-  const list = useMemo(() => filterDrills(store.drills, f, store.data.favorites), [store.drills, f, store.data.favorites]);
+  const list = useMemo(() => sortForGroup(filterDrills(store.drills, f, store.data.favorites), f.players), [store.drills, f, store.data.favorites]);
   const set = <K extends keyof Filters>(k: K, v: Filters[K]) => setF((x) => ({ ...x, [k]: v }));
   const accent = store.data.settings.accent;
   return (
@@ -62,7 +79,7 @@ export function DrillBrowser({ onPick, initial, pickLabel }: { onPick?: (d: Dril
         </select>
         <select value={f.players} onChange={(e) => set('players', Number(e.target.value))} aria-label="Players available">
           <option value={0}>Any group size</option>
-          {[3, 4, 5, 6, 8, 10, 12, 15, 20].map((n) => <option key={n} value={n}>Works with {n}</option>)}
+          {[...new Set([2, 3, 4, 5, 6, 8, 10, 12, 15, 20, groupSize].filter(Boolean))].sort((a, b) => a - b).map((n) => <option key={n} value={n}>{n} skaters</option>)}
         </select>
         <select value={f.only} onChange={(e) => set('only', e.target.value as Filters['only'])} aria-label="Show">
           <option value="all">All drills</option>
@@ -78,14 +95,14 @@ export function DrillBrowser({ onPick, initial, pickLabel }: { onPick?: (d: Dril
           <button key={c.id} className={'chip' + (f.cat === c.id ? ' on' : '')} onClick={() => set('cat', c.id)}>{c.label}</button>
         ))}
       </div>
-      <p className="muted count">{list.length} drill{list.length === 1 ? '' : 's'}</p>
+      <p className="muted count">{list.length} drill{list.length === 1 ? '' : 's'}{f.players ? ` that work with ${f.players} skaters, best fits first` : ''}</p>
       {list.length === 0 ? (
         <Empty title="No drills match">Loosen a filter, or draw your own.</Empty>
       ) : (
         <div className="drill-grid">
           {list.map((d) => (
             <article key={d.id} className="drill-card">
-              <button className="drill-card-main" onClick={() => (onPick ? onPick(d) : go(`drill/${d.id}`))}>
+              <button className="drill-card-main" onClick={() => setSheet(list.indexOf(d))}>
                 <DrillThumb drill={d} accent={accent} />
                 <div className="drill-card-body">
                   <div className="drill-card-title">
@@ -96,19 +113,23 @@ export function DrillBrowser({ onPick, initial, pickLabel }: { onPick?: (d: Dril
                     <CatTag c={d.category} />
                     <Tag>{ageRange(d)}</Tag>
                     <Tag>{d.minutes}′</Tag>
+                    <Tag>{d.players.min === d.players.max ? d.players.min : `${d.players.min}–${d.players.max}`} skaters</Tag>
                     {!isBank(d) && <Tag>Mine</Tag>}
                   </div>
                 </div>
               </button>
               {onPick && (
                 <div className="drill-card-actions">
-                  <button className="btn btn-ghost btn-sm" onClick={() => window.open(`#/drill/${d.id}`, '_blank')}>Preview</button>
+                  <button className="btn btn-ghost btn-sm" onClick={() => setSheet(list.indexOf(d))}>Preview</button>
                   <button className="btn btn-primary btn-sm" onClick={() => onPick(d)}><Icon name="plus" size={16} />{pickLabel ?? 'Add'}</button>
                 </div>
               )}
             </article>
           ))}
         </div>
+      )}
+      {sheet !== null && list[sheet] && (
+        <DrillSheet list={list} index={sheet} onIndex={setSheet} onClose={() => setSheet(null)} onPick={onPick} pickLabel={pickLabel} />
       )}
     </div>
   );
@@ -126,7 +147,7 @@ export function DrillsScreen() {
           </button>
         </div>
       </div>
-      <DrillBrowser />
+      <DrillBrowser persist />
     </div>
   );
 }

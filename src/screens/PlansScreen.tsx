@@ -32,7 +32,7 @@ export function PlansScreen() {
   const week = data.settings.modules.season ? currentWeekFocus(data.season) : undefined;
 
   const blank = () => {
-    const p: Plan = { id: uid('p'), name: 'New practice', date: today(1), start: '17:00', focus: '', age: data.settings.defaultAge, ice: 'half', players: 8, items: [], updatedAt: Date.now() };
+    const p: Plan = { id: uid('p'), name: 'New practice', date: today(1), start: '17:00', focus: '', age: data.settings.defaultAge, ice: 'half', players: data.settings.groupSize ?? 8, items: [], updatedAt: Date.now() };
     store.savePlan(p);
     go(`plan/${p.id}`);
   };
@@ -102,7 +102,7 @@ export function BuildDialog({ onClose, defaultFocus, replacePlan }: { onClose: (
   const { data } = store;
   const [age, setAge] = useState<AgeGroup>(replacePlan?.age ?? data.settings.defaultAge);
   const [minutes, setMinutes] = useState(replacePlan ? planMinutes(replacePlan) || 60 : 60);
-  const [players, setPlayers] = useState(replacePlan?.players ?? 8);
+  const [players, setPlayers] = useState(replacePlan?.players ?? data.settings.groupSize ?? 8);
   const [ice, setIce] = useState<IceArea>(replacePlan?.ice ?? 'half');
   const [focus, setFocus] = useState<Category[]>(defaultFocus ?? []);
   const [date, setDate] = useState(replacePlan?.date ?? today(1));

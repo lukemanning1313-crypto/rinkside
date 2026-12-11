@@ -424,7 +424,7 @@ function DrillForm({ d, set }: { d: Drill; set: <K extends keyof Drill>(k: K, v:
   );
 }
 
-function AddToPlan({ drill, onClose }: { drill: Drill; onClose: () => void }) {
+export function AddToPlan({ drill, onClose }: { drill: Drill; onClose: () => void }) {
   const store = useStore();
   const plans = [...store.data.plans].sort((a, b) => b.date.localeCompare(a.date));
   return (
