@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import type { AgeGroup, Category, IceArea, Plan } from '../model/types.ts';
+import type { AgeGroup, Category, DrillStyle, IceArea, Plan } from '../model/types.ts';
 import { AGE_GROUPS, CATEGORIES } from '../model/types.ts';
 import { addDays, daysBetween, today } from '../model/dates.ts';
 import { makePlan } from '../model/planner.ts';
@@ -9,7 +9,8 @@ import type { Slot } from '../model/season.ts';
 import { useStore, uid } from '../store/store.tsx';
 import { go } from '../store/router.ts';
 import { Icon } from '../components/Icon.tsx';
-import { Empty, Modal, Segmented, Stepper, catInfo, fmtDate, fmtTime, toast } from '../components/ui.tsx';
+import { DrillThumb, GoaliePick, Modal, Segmented, Stepper, StylePick, catInfo, groupLabel, fmtDate, fmtTime, toast } from '../components/ui.tsx';
+import { DrillSheet } from '../components/DrillSheet.tsx';
 import { loadRun } from './RunScreen.tsx';
 import { ReviewDialog } from '../components/ReviewDialog.tsx';
 
@@ -34,7 +35,7 @@ export function useBuildSlot() {
       if (!season) continue;
       const week = weekFor(store.data.season, date, season.id);
       const { plan } = makePlan(store.drills, plans, store.history, {
-        age: season.age, minutes: slot.minutes, players: season.players, ice: slot.ice, focus: week?.skills ?? [], date, start: slot.start, week, seasonId: season.id,
+        age: season.age, minutes: slot.minutes, players: season.players, ice: slot.ice, goalies: season.goalies ?? store.data.settings.goalies, style: season.style ?? store.data.settings.style, focus: week?.skills ?? [], date, start: slot.start, week, seasonId: season.id,
       }, uid);
       if (week?.note) plan.notes = `Watch for: ${week.note}`;
       plans = [...plans, plan];
@@ -81,7 +82,7 @@ export function PlansScreen() {
   const backupDue = data.plans.length >= 8 && Date.now() - (data.settings.lastBackup ?? 0) > 30 * 86400000;
 
   const blank = () => {
-    const p: Plan = { id: uid('p'), name: 'New practice', date: today(1), start: '17:00', focus: '', age: data.settings.defaultAge, ice: 'half', players: data.settings.groupSize ?? 8, items: [], updatedAt: Date.now() };
+    const p: Plan = { id: uid('p'), name: 'New practice', date: today(1), start: '17:00', focus: '', age: data.settings.defaultAge, ice: 'half', players: data.settings.groupSize ?? 8, goalies: data.settings.goalies, style: data.settings.style, items: [], updatedAt: Date.now() };
     store.savePlan(p);
     go(`plan/${p.id}`);
   };
@@ -170,21 +171,36 @@ function NextCard({ p }: { p: Plan }) {
   const store = useStore();
   const drills = p.items.flatMap((i) => [i.drillId, ...(i.stations ?? [])]).map((x) => store.drillById(x)).filter((d) => !!d);
   const gear = gearFor(drills);
+  const planDrills = p.items.map((i) => store.drillById(i.drillId)).filter((d) => !!d);
+  const [sheet, setSheet] = useState<number | null>(null);
   return (
     <section className="card next-card">
       <button className="next-main" onClick={() => go(`plan/${p.id}`)}>
         <span className="next-when">{whenLabel(p.date)} · {fmtTime(p.start)}</span>
         <b className="next-name">{p.name}</b>
-        <span className="muted">{planMinutes(p)} min · {p.players} skaters · {p.items.length} drills</span>
+        <span className="muted">{planMinutes(p)} min · {groupLabel(p.players, p.goalies)} · {p.items.length} drill{p.items.length === 1 ? '' : 's'}</span>
         <span className="mini-bar" aria-hidden="true">
           {p.items.map((i) => { const d = store.drillById(i.drillId); return <span key={i.id} style={{ flex: i.minutes, background: d ? catInfo(d.category).color : '#ccc' }} />; })}
         </span>
       </button>
+      <div className="strip">
+        {p.items.map((i) => {
+          const d = store.drillById(i.drillId);
+          return d && (
+            <button key={i.id} onClick={() => setSheet(planDrills.indexOf(d))} aria-label={`Look at ${d.name}`}>
+              <DrillThumb drill={d} accent={store.data.settings.accent} />
+              <span>{d.name}</span>
+              <b>{i.minutes} min</b>
+            </button>
+          );
+        })}
+      </div>
       {gear.length > 0 && <p className="gear"><b>Bring:</b> {gear.join(' · ')}</p>}
       <div className="next-actions">
         <button className="btn btn-dark btn-lg" onClick={() => go(`run/${p.id}`)} disabled={!p.items.length}><Icon name="whistle" />{loadRun(p.id) ? 'Back to practice' : 'Run practice'}</button>
         <button className="btn btn-lg" onClick={() => go(`plan/${p.id}`)}>Open</button>
       </div>
+      {sheet !== null && planDrills[sheet] && <DrillSheet list={planDrills} index={sheet} onIndex={setSheet} onClose={() => setSheet(null)} inPlan />}
     </section>
   );
 }
@@ -243,6 +259,8 @@ export function BuildDialog({ onClose, replacePlan }: { onClose: () => void; rep
   const [minutes, setMinutes] = useState(replacePlan ? planMinutes(replacePlan) || 60 : 60);
   const [players, setPlayers] = useState(replacePlan?.players ?? data.settings.groupSize ?? 8);
   const [ice, setIce] = useState<IceArea>(replacePlan?.ice ?? 'half');
+  const [goalies, setGoalies] = useState(replacePlan?.goalies ?? data.settings.goalies ?? 1);
+  const [style, setStyle] = useState<DrillStyle>(replacePlan?.style ?? data.settings.style ?? 'mix');
   const [date, setDate] = useState(replacePlan?.date ?? today(1));
   const season = seasonOn(data.seasons, date);
   const week = weekFor(data.season, date, season?.id);
@@ -253,8 +271,10 @@ export function BuildDialog({ onClose, replacePlan }: { onClose: () => void; rep
   const [start, setStart] = useState(replacePlan?.start ?? '17:00');
 
   const build = () => {
-    const { plan: p, note } = makePlan(store.drills, data.plans, store.history, { age, minutes, players, ice, focus, date, start, week, seasonId: season?.id, replace: replacePlan }, uid);
+    const { plan: p, note } = makePlan(store.drills, data.plans, store.history, { age, minutes, players, ice, goalies, style, focus, date, start, week, seasonId: season?.id, replace: replacePlan }, uid);
     store.savePlan(p);
+    // remember the group, so next time it's one tap
+    store.update((d) => ({ ...d, settings: { ...d.settings, goalies, style, groupSize: d.settings.groupSize ?? players } }));
     if (note) toast(note);
     onClose();
     go(`plan/${p.id}`);
@@ -277,10 +297,14 @@ export function BuildDialog({ onClose, replacePlan }: { onClose: () => void; rep
         </label>
         <div className="form-row">
           <label>Skaters<Stepper value={players} min={2} max={40} onChange={setPlayers} /></label>
-          <label>Ice you have
-            <Segmented<IceArea> label="Ice" value={ice} onChange={setIce} options={[{ id: 'full', label: 'Full' }, { id: 'half', label: 'Half' }, { id: 'zone', label: 'One zone' }]} />
-          </label>
+          <label>Goalies<GoaliePick value={goalies} onChange={setGoalies} /></label>
         </div>
+        <label>Ice you have
+          <Segmented<IceArea> label="Ice" value={ice} onChange={setIce} options={[{ id: 'full', label: 'Full' }, { id: 'half', label: 'Half' }, { id: 'zone', label: 'One zone' }]} />
+        </label>
+        <label>Drills
+          <StylePick value={style} onChange={setStyle} />
+        </label>
         <label>{week?.focus && !picked ? `Work on (this week's theme: ${week.focus})` : 'Work on (optional)'}
           <div className="chips">
             {FOCUS_OPTS.map((c) => (

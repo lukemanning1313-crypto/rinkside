@@ -9,5 +9,14 @@ import { fourADrills } from './fourA.ts';
 import { fourBDrills } from './fourB.ts';
 import { teamADrills } from './teamA.ts';
 import { teamBDrills } from './teamB.ts';
+import { defendDrills } from './defend.ts';
+import { levelsDrills } from './levels.ts';
+import { pairsDrills } from './pairs.ts';
+import { coachNotes } from './coachNotes.ts';
 
-export const drillBank: Drill[] = [...coreDrills, ...skillsDrills, ...attackDrills, ...gamesDrills, ...funADrills, ...funBDrills, ...fourADrills, ...fourBDrills, ...teamADrills, ...teamBDrills];
+const all: Drill[] = [...coreDrills, ...skillsDrills, ...attackDrills, ...gamesDrills, ...funADrills, ...funBDrills, ...fourADrills, ...fourBDrills, ...teamADrills, ...teamBDrills, ...defendDrills, ...levelsDrills, ...pairsDrills];
+
+export const drillBank: Drill[] = all.map((d) => {
+  const n = coachNotes[d.id];
+  return n ? { ...d, why: d.why ?? n[0], noGoalie: d.noGoalie ?? n[1] } : d;
+});

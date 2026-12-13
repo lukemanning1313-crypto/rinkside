@@ -11,7 +11,7 @@ export const funADrills: Drill[] = [
     level: 'core',
     minutes: 12,
     ice: 'zone',
-    players: { min: 4, max: 10 },
+    players: { min: 6, max: 10 },
     goalies: 1,
     equipment: ['Pucks', '8 cones', 'Pinnies'],
     coachingPoints: [
@@ -154,7 +154,7 @@ export const funADrills: Drill[] = [
     level: 'intro',
     minutes: 8,
     ice: 'neutral',
-    players: { min: 4, max: 16 },
+    players: { min: 5, max: 16 },
     goalies: 0,
     equipment: ['A puck for every player'],
     coachingPoints: [

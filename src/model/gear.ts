@@ -11,7 +11,7 @@ export function gearFor(drills: Drill[]): string[] {
     else if (/small nets?/i.test(e)) smallNets = Math.max(smallNets, n || 1);
     else if (/puck/i.test(e)) pucks = true;
     else if (/pinnie/i.test(e)) pinnies = true;
-    else if (/^whistle$/i.test(e)) continue;
+    else if (/^whistle$|empty net|^no goalie/i.test(e)) continue;
     else if (e) other.add(e.charAt(0).toLowerCase() + e.slice(1));
   }
   return [

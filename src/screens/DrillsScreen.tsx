@@ -1,13 +1,13 @@
 import { useEffect, useMemo, useState } from 'react';
-import type { AgeGroup, Category, Drill, IceArea } from '../model/types.ts';
-import { AGE_GROUPS, CATEGORIES } from '../model/types.ts';
+import type { AgeGroup, Category, Drill, IceArea, Level } from '../model/types.ts';
+import { AGE_GROUPS, CATEGORIES, LEVELS } from '../model/types.ts';
 import { VIEWS } from '../model/rink.ts';
-import { bothEnds, sizeFit } from '../model/fit.ts';
+import { bothEnds, drawnSkaters, goalieFit, sizeFit } from '../model/fit.ts';
 import type { History } from '../model/history.ts';
 import { useStore, isBank } from '../store/store.tsx';
 import { go } from '../store/router.ts';
 import { Icon } from '../components/Icon.tsx';
-import { CatTag, DrillThumb, Empty, Tag, ageRange } from '../components/ui.tsx';
+import { CatTag, DrillThumb, Empty, Tag, ageRange, levelLabel } from '../components/ui.tsx';
 import { blankDrill } from './DrillScreen.tsx';
 import { DrillSheet } from '../components/DrillSheet.tsx';
 
@@ -17,10 +17,13 @@ export interface Filters {
   age: AgeGroup | 'all';
   ice: IceArea | 'all';
   players: number;
+  /** -1 = don't care */
+  goalies: number;
+  level: Level | 'all';
   only: 'all' | 'favorites' | 'mine' | 'loved' | 'new';
 }
 
-export const NO_FILTERS: Filters = { q: '', cat: 'all', age: 'all', ice: 'all', players: 0, only: 'all' };
+export const NO_FILTERS: Filters = { q: '', cat: 'all', age: 'all', ice: 'all', players: 0, goalies: -1, level: 'all', only: 'all' };
 
 export function filterDrills(drills: Drill[], f: Filters, favorites: string[], history: History): Drill[] {
   const q = f.q.trim().toLowerCase();
@@ -29,6 +32,8 @@ export function filterDrills(drills: Drill[], f: Filters, favorites: string[], h
     if (f.age !== 'all' && !d.ages.includes(f.age)) return false;
     if (f.ice !== 'all' && d.ice !== f.ice) return false;
     if (f.players && !sizeFit(d, f.players, f.ice === 'all' || f.ice === 'full' ? 'full' : d.ice)) return false;
+    if (f.level !== 'all' && d.level !== f.level) return false;
+    if (f.goalies >= 0 && goalieFit(d, f.goalies) === 'no') return false;
     if (f.only === 'favorites' && !favorites.includes(d.id)) return false;
     if (f.only === 'mine' && isBank(d)) return false;
     if (f.only === 'loved' && !(history.get(d.id)?.hits)) return false;
@@ -39,9 +44,11 @@ export function filterDrills(drills: Drill[], f: Filters, favorites: string[], h
 }
 
 /** With a group size set, drills built closest to that size come first. */
-export function sortForGroup(list: Drill[], n: number): Drill[] {
-  if (!n) return list;
-  const fit = (d: Drill) => (d.players.max < n ? 40 : 0) + (n - d.players.min) + Math.max(0, d.players.max - n) / 4 - (d.tags.includes(`${n} skaters`) ? 10 : 0);
+export function sortForGroup(list: Drill[], n: number, goalies = -1): Drill[] {
+  if (!n && goalies < 0) return list;
+  // no goalie: drills that never needed one first. With goalies: the ones that give them shots first.
+  const net = (d: Drill) => (goalies < 0 ? 0 : goalies === 0 ? (d.goalies ? 6 : 0) : goalieFit(d, goalies) === 'adapt' ? 4 : d.goalies ? 0 : 3);
+  const fit = (d: Drill) => net(d) + (n ? (d.players.max < n ? 40 : 0) + (n - d.players.min) + Math.max(0, d.players.max - n) / 4 - (d.tags.includes(`${n} skaters`) ? 10 : 0) - (drawnSkaters(d) === n ? 6 : 0) : 0);
   return [...list].sort((a, b) => fit(a) - fit(b));
 }
 
@@ -54,12 +61,12 @@ function loadFilters(): Filters | null {
 export function DrillBrowser({ onPick, initial, pickLabel, persist }: { onPick?: (d: Drill) => void; initial?: Partial<Filters>; pickLabel?: string; persist?: boolean }) {
   const store = useStore();
   const groupSize = store.data.settings.groupSize ?? 0;
-  const [f, setF] = useState<Filters>(() => (persist && loadFilters()) || { ...NO_FILTERS, players: groupSize, ...initial });
+  const [f, setF] = useState<Filters>(() => (persist && loadFilters()) || { ...NO_FILTERS, players: groupSize, goalies: store.data.settings.goalies ?? -1, ...initial });
   const [open, setOpen] = useState(false);
   const [sheet, setSheet] = useState<number | null>(null);
   useEffect(() => { if (persist) sessionStorage.setItem(FILTER_KEY, JSON.stringify(f)); }, [f, persist]);
-  const active = (f.age !== 'all' ? 1 : 0) + (f.ice !== 'all' ? 1 : 0) + (f.players ? 1 : 0) + (f.only !== 'all' ? 1 : 0);
-  const list = useMemo(() => sortForGroup(filterDrills(store.drills, f, store.data.favorites, store.history), f.players), [store.drills, f, store.data.favorites, store.history]);
+  const active = (f.age !== 'all' ? 1 : 0) + (f.ice !== 'all' ? 1 : 0) + (f.players ? 1 : 0) + (f.goalies >= 0 ? 1 : 0) + (f.level !== 'all' ? 1 : 0) + (f.only !== 'all' ? 1 : 0);
+  const list = useMemo(() => sortForGroup(filterDrills(store.drills, f, store.data.favorites, store.history), f.players, f.goalies), [store.drills, f, store.data.favorites, store.history]);
   const set = <K extends keyof Filters>(k: K, v: Filters[K]) => setF((x) => ({ ...x, [k]: v }));
   const accent = store.data.settings.accent;
   return (
@@ -85,6 +92,16 @@ export function DrillBrowser({ onPick, initial, pickLabel, persist }: { onPick?:
           <option value={0}>Any group size</option>
           {[...new Set([2, 3, 4, 5, 6, 8, 10, 12, 15, 20, groupSize].filter(Boolean))].sort((a, b) => a - b).map((n) => <option key={n} value={n}>{n} skaters</option>)}
         </select>
+        <select value={f.goalies} onChange={(e) => set('goalies', Number(e.target.value))} aria-label="Goalies">
+          <option value={-1}>Goalie or not</option>
+          <option value={0}>No goalie</option>
+          <option value={1}>1 goalie</option>
+          <option value={2}>2 goalies</option>
+        </select>
+        <select value={f.level} onChange={(e) => set('level', e.target.value as Filters['level'])} aria-label="Level">
+          <option value="all">Any level</option>
+          {LEVELS.map((l) => <option key={l.id} value={l.id}>{l.label}</option>)}
+        </select>
         <select value={f.only} onChange={(e) => set('only', e.target.value as Filters['only'])} aria-label="Show">
           <option value="all">All drills</option>
           <option value="favorites">Favorites</option>
@@ -97,11 +114,11 @@ export function DrillBrowser({ onPick, initial, pickLabel, persist }: { onPick?:
       </div>
       <div className="chips cat-chips">
         <button className={'chip' + (f.cat === 'all' ? ' on' : '')} onClick={() => set('cat', 'all')}>All</button>
-        {CATEGORIES.map((c) => (
+        {CATEGORIES.filter((c) => f.cat === c.id || store.drills.some((d) => d.category === c.id)).map((c) => (
           <button key={c.id} className={'chip' + (f.cat === c.id ? ' on' : '')} onClick={() => set('cat', c.id)}>{c.label}</button>
         ))}
       </div>
-      <p className="muted count">{list.length} drill{list.length === 1 ? '' : 's'}{f.players ? ` that work with ${f.players} skaters, best fits first` : ''}</p>
+      <p className="muted count">{list.length} drill{list.length === 1 ? '' : 's'}{f.players || f.goalies >= 0 ? ` that work with ${f.players ? `${f.players} skaters` : ''}${f.players && f.goalies >= 0 ? ' and ' : ''}${f.goalies === 0 ? 'no goalie' : f.goalies === 1 ? 'a goalie' : f.goalies === 2 ? '2 goalies' : ''}, best fits first` : ''}</p>
       {list.length === 0 ? (
         <Empty title="No drills match">Loosen a filter, or draw your own.</Empty>
       ) : (
@@ -117,12 +134,11 @@ export function DrillBrowser({ onPick, initial, pickLabel, persist }: { onPick?:
                   </div>
                   <div className="meta-row">
                     <CatTag c={d.category} />
-                    <Tag>{ageRange(d)}</Tag>
-                    <Tag>{d.minutes}′</Tag>
-                    <Tag>{d.players.min === d.players.max ? d.players.min : `${d.players.min}–${d.players.max}`} skaters</Tag>
+                    {d.level !== 'core' && <Tag>{levelLabel(d)}</Tag>}
                     {f.players > 0 && bothEnds(d, f.players, 'full') && <Tag>Both ends</Tag>}
                     {!isBank(d) && <Tag>Mine</Tag>}
                   </div>
+                  <span className="drill-facts">{ageRange(d)} · {d.minutes} min · {f.players ? (drawnSkaters(d) === f.players ? `drawn for ${f.players}` : `works with ${f.players}`) : `${d.players.min === d.players.max ? d.players.min : `${d.players.min}–${d.players.max}`} skaters`}{d.goalies ? (d.noGoalie ? '' : ' · needs a goalie') : ''}</span>
                 </div>
               </button>
               {onPick && (

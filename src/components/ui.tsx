@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import type { ReactNode } from 'react';
-import type { Category, Drill } from '../model/types.ts';
-import { CATEGORIES } from '../model/types.ts';
+import type { Category, Drill, DrillStyle } from '../model/types.ts';
+import { CATEGORIES, LEVELS } from '../model/types.ts';
 import { drillSvg, WHITEBOARD } from '../model/render.ts';
 import { VIEWS } from '../model/rink.ts';
 import type { DrillRecord } from '../model/history.ts';
@@ -28,6 +28,21 @@ export function ageRange(d: Drill): string {
   return `${d.ages[0]}–${d.ages[d.ages.length - 1]}`;
 }
 
+export const levelLabel = (d: Drill) => LEVELS.find((l) => l.id === d.level)?.label ?? '';
+
+/** "12 skaters + 1 goalie" */
+export function groupLabel(players: number, goalies?: number): string {
+  return `${players} skater${players === 1 ? '' : 's'}${goalies ? ` + ${goalies} goalie${goalies === 1 ? '' : 's'}` : goalies === 0 ? ', no goalie' : ''}`;
+}
+
+export function GoaliePick({ value, onChange }: { value: number; onChange: (n: number) => void }) {
+  return <Segmented<string> label="Goalies" value={String(Math.min(2, value))} onChange={(v) => onChange(Number(v))} options={[{ id: '0', label: 'None' }, { id: '1', label: '1' }, { id: '2', label: '2' }]} />;
+}
+
+export function StylePick({ value, onChange }: { value: DrillStyle; onChange: (s: DrillStyle) => void }) {
+  return <Segmented<DrillStyle> label="Kind of drills" value={value} onChange={onChange} options={[{ id: 'simple', label: 'Keep it simple' }, { id: 'mix', label: 'A mix' }, { id: 'advanced', label: 'Push them' }]} />;
+}
+
 export function DrillThumb({ drill, accent }: { drill: Drill; accent: string }) {
   const html = useMemo(() => drillSvg(drill, { theme: { ...WHITEBOARD, team: accent, pass: accent } }), [drill, accent]);
   return <div className="thumb" dangerouslySetInnerHTML={{ __html: html }} />;
@@ -37,10 +52,12 @@ export function DrillMeta({ d }: { d: Drill }) {
   return (
     <div className="meta-row">
       <CatTag c={d.category} />
+      <Tag>{levelLabel(d)}</Tag>
       <Tag>{ageRange(d)}</Tag>
       <Tag>{d.minutes} min</Tag>
       <Tag>{VIEWS[d.ice].label}</Tag>
-      <Tag>{d.players.min === d.players.max ? d.players.min : `${d.players.min}–${d.players.max}`} players</Tag>
+      <Tag>{d.players.min === d.players.max ? d.players.min : `${d.players.min}–${d.players.max}`} skaters</Tag>
+      {d.goalies > 0 && <Tag>{d.goalies === 1 ? '1 goalie' : `${d.goalies} goalies`}{d.noGoalie ? ', or none' : ''}</Tag>}
     </div>
   );
 }
@@ -107,22 +124,23 @@ export function Stepper({ value, onChange, min = 1, max = 60, step = 1, suffix }
   );
 }
 
-let toastFn: ((m: string) => void) | null = null;
-export function toast(m: string) {
-  toastFn?.(m);
+export interface ToastAction { label: string; run: () => void }
+let toastFn: ((m: string, a?: ToastAction) => void) | null = null;
+export function toast(m: string, action?: ToastAction) {
+  toastFn?.(m, action);
 }
 export function ToastHost() {
-  const [msg, setMsg] = useState<string | null>(null);
+  const [msg, setMsg] = useState<{ m: string; a?: ToastAction } | null>(null);
   useEffect(() => {
     let timer: number | undefined;
-    toastFn = (m) => {
-      setMsg(m);
+    toastFn = (m, a) => {
+      setMsg({ m, a });
       window.clearTimeout(timer);
-      timer = window.setTimeout(() => setMsg(null), 2600);
+      timer = window.setTimeout(() => setMsg(null), a ? 6000 : 2600);
     };
     return () => { toastFn = null; };
   }, []);
-  return msg ? <div className="toast" role="status">{msg}</div> : null;
+  return msg ? <div className="toast" role="status">{msg.m}{msg.a && <button onClick={() => { msg.a!.run(); setMsg(null); }}>{msg.a.label}</button>}</div> : null;
 }
 
 export function Empty({ title, children }: { title: string; children?: ReactNode }) {

@@ -2,11 +2,11 @@ import { useStore } from '../store/store.tsx';
 import { go } from '../store/router.ts';
 import { drillSvg, WHITEBOARD } from '../model/render.ts';
 import { Icon } from '../components/Icon.tsx';
-import { addMinutes, fmtTime, ageRange, catInfo, fmtDate } from '../components/ui.tsx';
+import { addMinutes, fmtTime, ageRange, catInfo, fmtDate, groupLabel } from '../components/ui.tsx';
 import { planMinutes } from './PlansScreen.tsx';
 import { VIEWS } from '../model/rink.ts';
 import { gearFor } from '../model/gear.ts';
-import { bothEndsNote } from '../model/fit.ts';
+import { bothEnds, bothEndsNote, goalieNote } from '../model/fit.ts';
 
 // One printable practice sheet: the plan at a glance, then each drill with its diagram and cues.
 export function PrintScreen({ id }: { id: string }) {
@@ -26,7 +26,7 @@ export function PrintScreen({ id }: { id: string }) {
       </div>
       <header className="print-head">
         <div>
-          <p className="eyebrow">{store.data.settings.teamName} · {plan.age} · {plan.players} skaters</p>
+          <p className="eyebrow">{store.data.settings.teamName} · {plan.age} · {groupLabel(plan.players, plan.goalies)}</p>
           <h1>{plan.name}</h1>
           <p>{fmtDate(plan.date)} · {addMinutes(plan.start, 0)}–{addMinutes(plan.start, planMinutes(plan))} · {planMinutes(plan)} min{plan.focus ? ` · Focus: ${plan.focus}` : ''}</p>
         </div>
@@ -60,6 +60,7 @@ export function PrintScreen({ id }: { id: string }) {
               <h2><span>{n + 1}{k ? String.fromCharCode(97 + k) : ''}</span>{d.name} <small>{it.minutes} min · {VIEWS[d.ice].label} · {ageRange(d)}</small></h2>
               <div className="print-diagram" dangerouslySetInnerHTML={{ __html: drillSvg(d, { theme }) }} />
               {bothEndsNote(d, plan.players, plan.ice) && <p><b>{bothEndsNote(d, plan.players, plan.ice)}.</b></p>}
+              {goalieNote(d, plan.goalies, bothEnds(d, plan.players, plan.ice) ? 2 : 1) && <p><b>{goalieNote(d, plan.goalies, bothEnds(d, plan.players, plan.ice) ? 2 : 1)}</b></p>}
               <p>{d.summary}</p>
               {d.game && <p><b>Rules:</b> {d.game.scoring} {d.game.rounds} {d.game.constraints.join(' ')}</p>}
               {d.game?.twist && <p><b>Twist:</b> {d.game.twist}</p>}

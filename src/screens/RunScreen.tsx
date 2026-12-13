@@ -8,7 +8,7 @@ import { DrillBoard } from '../components/DrillBoard.tsx';
 import { addMinutes, catInfo, fmtClock, toast } from '../components/ui.tsx';
 import { ReviewDialog } from '../components/ReviewDialog.tsx';
 import { ShowBoard } from '../components/ShowBoard.tsx';
-import { bothEndsNote } from '../model/fit.ts';
+import { bothEnds, bothEndsNote, goalieNote } from '../model/fit.ts';
 
 // Where the coach is in a running practice, kept outside React so a locked phone, a reload or a wrong tap never loses it.
 interface RunState { idx: number; itemId?: string; remaining: number; endsAt: number | null; startedAt: number | null; mins: Record<string, number>; reps: Record<string, number[]>; savedAt: number }
@@ -213,6 +213,7 @@ export function RunScreen({ id }: { id: string }) {
         </div>
         <div className="run-side">
           {drill && bothEndsNote(drill, plan.players, plan.ice) && <div className="card run-ends"><b>{bothEndsNote(drill, plan.players, plan.ice)}</b></div>}
+          {drill && goalieNote(drill, plan.goalies, bothEnds(drill, plan.players, plan.ice) ? 2 : 1) && <div className="card run-ends"><b>{goalieNote(drill, plan.goalies, bothEnds(drill, plan.players, plan.ice) ? 2 : 1)}</b></div>}
           {item.notes && <div className="card run-ends"><b>{item.notes}</b></div>}
           {drill && drill.coachingPoints.length > 0 && (
             <div className="card run-points">

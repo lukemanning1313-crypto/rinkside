@@ -18,10 +18,10 @@ export const attackDrills: Drill[] = [
     coachingPoints: [
       'Pass and go: your feet move the second the puck leaves your stick.',
       'Give a target: stick on the ice where you want the puck back.',
-      'Return pass goes in front of the shooter, not at his skates.',
+      'Return pass goes in front of the shooter, not at the skates.',
       'Shooter skates through the puck: shoot in stride, no stopping.',
     ],
-    progressions: ['Return pass must be a one-touch.', 'Put a passive defender at the cone; the return pass has to go around him.'],
+    progressions: ['Return pass must be a one-touch.', 'Put a passive defender at the cone; the return pass has to go around them.'],
     steps: ['1 passes to 2, then goes', 'Return pass into the slot', 'Shot, 2 crashes the net'],
     tokens: [
       { id: 'p1', kind: 'player', label: '1', x: 140, y: 30 },
@@ -103,7 +103,7 @@ export const attackDrills: Drill[] = [
     equipment: ['Pucks'],
     coachingPoints: [
       'Keep your lanes: stay about 20 feet apart the whole way.',
-      'Lead your partner: pass to the space in front of him.',
+      'Lead your partner: pass to the space in front of them.',
       'Receiver keeps the stick on the ice and both hands on it.',
       'Keep the feet moving through every catch and pass.',
     ],
@@ -155,7 +155,7 @@ export const attackDrills: Drill[] = [
     coachingPoints: [
       'Aim at the boards, not the player: the angle in equals the angle out.',
       'Firm pass, flat on the ice. A wobbling puck dies on the boards.',
-      'Receiver times his route so he meets the puck coming off the wall.',
+      'Receiver: time your route so you meet the puck coming off the wall.',
       'Defender is passive: stick on the ice in the direct lane.',
     ],
     progressions: ['Defender goes live once the puck is picked up.', 'Bank it off the end boards behind the net to a player at the back post.'],
@@ -189,7 +189,7 @@ export const attackDrills: Drill[] = [
     level: 'core',
     minutes: 8,
     ice: 'neutral',
-    players: { min: 4, max: 10 },
+    players: { min: 5, max: 10 },
     goalies: 0,
     equipment: ['Pucks', '4 cones'],
     coachingPoints: [
@@ -245,7 +245,7 @@ export const attackDrills: Drill[] = [
       'Follow through low and toward the target. Don\'t scoop.',
       'Receiver: soft blade, angled a little over the puck so it does not bounce off.',
     ],
-    progressions: ['Backhand saucers only.', 'Replace the sticks with a passive defender lying his stick across the lane.'],
+    progressions: ['Backhand saucers only.', 'Replace the sticks with a passive defender laying a stick across the lane.'],
     steps: ['Saucer across in stride', 'Saucer back', 'Saucer across again'],
     tokens: [
       { id: 'p1', kind: 'player', label: '1', x: 80, y: 30 },
@@ -319,7 +319,7 @@ export const attackDrills: Drill[] = [
   {
     id: 'at-shoot-corner-one-timer',
     name: 'One-Timer off the Corner Feed',
-    summary: 'The coach sits in the corner with the pucks. The shooter swings down from the blue line into the slot and the coach feeds him for a one-timer. Lines alternate sides; the next shooter goes as soon as the shot is off.',
+    summary: 'The coach sits in the corner with the pucks. The shooter swings down from the blue line into the slot and the coach feeds a one-timer. Lines alternate sides; the next shooter goes as soon as the shot is off.',
     category: 'shooting',
     ages: ['12U', '14U', '16U', '18U', 'Adult'],
     level: 'core',
@@ -332,7 +332,7 @@ export const attackDrills: Drill[] = [
       'Open up to the passer: chest to the puck, stick loaded before it arrives.',
       'Puck off your front foot. Hit through it, don\'t wait for it.',
       'Keep your head still and stay over the shot so it stays low.',
-      'Passer: flat, firm pass to the shooter\'s forehand, in front of him.',
+      'Passer: flat, firm pass to the shooter\'s forehand, out in front.',
     ],
     progressions: ['A player replaces the coach and passes from behind the net.', 'Add a passive defender in the slot; the shooter has to find a lane.'],
     steps: ['Shooter swings into the slot', 'Coach feeds from the corner', 'One-timer'],
@@ -396,7 +396,7 @@ export const attackDrills: Drill[] = [
   {
     id: 'at-shoot-rebound-crash',
     name: 'Shoot and Crash for Rebounds',
-    summary: '1 carries down the wing and shoots for the far pad to make a rebound. 2 leaves from the other side and crashes the back door to bury it. 1 follows his shot to the net. Next pair goes from the other side.',
+    summary: '1 carries down the wing and shoots for the far pad to make a rebound. 2 leaves from the other side and crashes the back door to bury it. 1 follows the shot to the net. Next pair goes from the other side.',
     category: 'shooting',
     ages: ['10U', '12U', '14U', '16U'],
     level: 'core',
@@ -618,7 +618,7 @@ export const attackDrills: Drill[] = [
       'Push hard and short from post to post. Lead with the head.',
       'On the pass out: get off the post, square to the shooter, set.',
     ],
-    progressions: ['1 can try the wraparound or pass out, his choice.', 'Add a second option at the back door.'],
+    progressions: ['1 can try the wraparound or pass out, their choice.', 'Add a second option at the back door.'],
     steps: ['1 goes behind the net, goalie seals the post', 'Goalie pushes post to post', '1 comes out front, goalie tracks', 'Pass to the slot, goalie pushes across', 'Shot'],
     tokens: [
       { id: 'p1', kind: 'player', label: '1', x: 176, y: 68 },
@@ -701,7 +701,7 @@ export const attackDrills: Drill[] = [
     coachingPoints: [
       'Forwards: swing deep enough to build speed, then curl up the ice with your stick on the ice.',
       'D-to-D pass is quick and flat. It moves the forecheckers, not just the puck.',
-      'Pass to the forward in stride. Hit him before the red line.',
+      'Pass to the forward in stride. Hit them before the red line.',
       'F2 stays wide and drives the net hard. That gives F1 a lane.',
     ],
     progressions: ['Add one forechecker who pressures the D.', 'Make it 3-on-0 with the D joining as the late option.'],
@@ -742,7 +742,7 @@ export const attackDrills: Drill[] = [
   {
     id: 'at-trans-3on2-late-option',
     name: '3-on-2 Rush with a Late Option',
-    summary: 'Three forwards attack two defensemen from their own blue line. The middle man moves it wide and drives the net, the far winger comes late into the high slot, and the puck carrier finds him for the shot.',
+    summary: 'Three forwards attack two defensemen from their own blue line. The middle man moves it wide and drives the net, the far winger comes late into the high slot, and the puck carrier finds them for the shot.',
     category: 'transition',
     ages: ['14U', '16U', '18U', 'Adult'],
     level: 'advanced',

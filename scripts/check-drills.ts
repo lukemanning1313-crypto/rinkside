@@ -24,6 +24,10 @@ function check(d: Drill): string[] {
   if (!['intro', 'core', 'advanced'].includes(d.level)) e.push('bad level');
   if (d.minutes < 3 || d.minutes > 25) e.push('minutes should be 3..25');
   if (d.players.min < 1 || d.players.min > d.players.max) e.push('players min/max wrong');
+  const drawn = d.tokens.filter((t) => t.kind === 'player' || t.kind === 'opponent').length;
+  const skating = new Set(d.lines.filter((l) => l.actor).map((l) => l.actor)).size;
+  // a coach with that many players has to be able to run what's drawn (big-group drills may also draw waiting lines)
+  if (d.players.min < 8 ? drawn > Math.max(4, d.players.min) : skating > d.players.min) e.push(`players.min is ${d.players.min} but ${drawn} skaters are drawn (${skating} skating)`);
   if (d.coachingPoints.length < 2 || d.coachingPoints.length > 5) e.push('2..5 coaching points');
   if (!d.steps.length) e.push('needs at least one step label');
   if (d.category === 'small-area' && !d.game) e.push('small-area games need game rules');

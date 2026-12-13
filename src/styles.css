@@ -123,7 +123,7 @@ legend { font-weight: 600; font-size: 14px; padding: 0; margin-bottom: 4px; }
 .sheet-title .muted { font-size: 12px; }
 .sheet-body { overflow-y: auto; padding: 12px 16px 24px; -webkit-overflow-scrolling: touch; overscroll-behavior: contain; }
 .sheet-actions { display: flex; gap: 6px; flex-wrap: wrap; margin: 12px 0 14px; }
-.sheet-actions .btn-primary { flex: 1; }
+.sheet-actions .btn-primary, .sheet-actions .btn-dark { flex: 1; }
 .sheet-back .modal-back { z-index: 70; }
 .qr { width: 240px; margin: 10px auto; }
 .qr svg { width: 100%; height: auto; display: block; }
@@ -538,4 +538,128 @@ svg.editing.tool-select { cursor: default; }
   .tool { width: 42px; height: 42px; flex: none; }
   .board-card { padding: 8px; }
   .board-ice { padding: 3px; }
+}
+
+/* ---------- look and feel: clean ice, real rink lines, quick and quiet motion ---------- */
+:root {
+  --bg: #eef2f6;
+  --soft: #f0f3f7;
+  --line: #dfe4ec;
+  --edge: #c9d1dd;
+  --shadow-1: 0 1px 2px rgba(29, 36, 51, 0.05);
+  --shadow-2: 0 1px 2px rgba(29, 36, 51, 0.06), 0 6px 18px -8px rgba(29, 36, 51, 0.18);
+  --out: cubic-bezier(0.22, 0.9, 0.3, 1);
+}
+html { -webkit-tap-highlight-color: transparent; }
+body { background: var(--bg); -webkit-font-smoothing: antialiased; }
+h1 { font-size: 36px; font-weight: 700; letter-spacing: -0.005em; text-wrap: balance; }
+h2 { text-wrap: balance; }
+h3 { font-family: var(--cond); font-size: 19px; font-weight: 700; letter-spacing: 0; text-transform: none; margin: 20px 0 8px; }
+.section { font-family: var(--cond); font-size: 22px; letter-spacing: 0; text-transform: none; color: var(--ink); }
+.run-side h3 { font-size: 19px; letter-spacing: 0; color: var(--ink); }
+input, select, textarea, .search, .stepper, .seg, .chip { border-color: var(--edge); }
+.title-input { border-color: transparent; }
+.form .stepper { justify-content: space-between; width: 100%; padding: 3px; }
+
+/* topbar sits on a blue line, red line, blue line */
+.topbar { border-bottom: none; background: rgba(255, 255, 255, 0.96); box-shadow: 0 1px 0 var(--line), var(--shadow-1); }
+.tabs-top a { position: relative; transition: color 0.12s; }
+.tabs-top a:hover { color: var(--ink); }
+.tabs-top a.on { background: none; box-shadow: none; }
+.tabs-top a.on::after { content: ''; position: absolute; left: 12px; right: 12px; bottom: -10px; height: 3px; background: var(--red); }
+.team-pill { background: none; color: var(--ink); padding: 0; font-family: var(--cond); font-size: 19px; display: flex; align-items: center; gap: 8px; }
+.team-pill::before { content: ''; width: 12px; height: 12px; border-radius: 50%; background: var(--accent); }
+
+/* surfaces */
+.card { border-color: transparent; box-shadow: 0 0 0 1px var(--line), var(--shadow-1); border-radius: 14px; }
+.drill-card { border: none; box-shadow: 0 0 0 1px var(--line), var(--shadow-1); border-radius: 14px; transition: box-shadow 0.16s, transform 0.16s var(--out); }
+.drill-card .thumb { height: 168px; padding: 10px; background: #f7fafc; border-bottom-color: var(--line); }
+.drill-card .thumb svg { max-height: 148px; }
+.drill-card h3 { font-size: 21px; line-height: 1.1; }
+.drill-facts { font-size: 13px; color: var(--muted); font-variant-numeric: tabular-nums; }
+.item .thumb, .swap .thumb, .board-ice { background: #f7fafc; }
+.plan-card, .start-card, .next-card { transition: box-shadow 0.16s, transform 0.16s var(--out); }
+.tag { border-radius: 6px; padding: 3px 8px; }
+.item { border-radius: 12px; background: #fff; transition: border-color 0.12s, box-shadow 0.12s; }
+.item-text b, .item .item-text b { font-family: var(--cond); font-size: 19px; line-height: 1.1; }
+.item-time { font-family: var(--cond); font-size: 18px; color: var(--ink); font-variant-numeric: tabular-nums; }
+.plan-date { background: var(--soft); }
+.plan-date b { font-size: 22px; line-height: 1.05; }
+
+/* the game moment a drill is for */
+.why { margin: 14px 0 0; font-family: var(--cond); font-size: 22px; font-weight: 600; line-height: 1.18; color: var(--ink); text-wrap: pretty; max-width: 34ch; }
+.summary { font-size: 16px; line-height: 1.5; text-wrap: pretty; max-width: 62ch; }
+.no-goalie { margin: 0; }
+.points li::marker, .seq li::marker { font-family: var(--cond); font-weight: 700; color: var(--red); }
+.points li { padding-left: 4px; }
+
+/* a plan row is quiet until you open it */
+.item-min { align-self: stretch; min-width: 74px; padding: 0 14px; background: none; border: none; cursor: pointer; display: flex; align-items: center; justify-content: flex-end; gap: 6px; font-weight: 600; color: var(--muted); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.item-min svg { transition: transform 0.16s var(--out); }
+.item.open .item-min svg { transform: rotate(180deg); }
+.item { grid-template-columns: minmax(0, 1fr) auto !important; overflow: hidden; }
+.item-controls { grid-column: 1 / -1; padding: 0 12px 10px !important; justify-content: space-between; animation: fade-in 0.16s ease-out; }
+.item-main { padding: 10px 12px; min-height: 64px; }
+.item-text .muted { font-size: 13px; }
+.goalie-line { margin: 8px 0 0; font-size: 14px; color: #3c4557; }
+.toast { display: flex; align-items: center; gap: 14px; }
+.toast button { background: none; border: none; color: #ffd34d; font-weight: 700; cursor: pointer; padding: 6px 4px; margin: -6px 0; }
+
+/* next practice */
+.next-card { border-left: none; padding: 18px; box-shadow: 0 0 0 1px var(--line), var(--shadow-2); }
+.next-when { font-family: var(--cond); font-size: 20px; }
+.next-name { font-size: 38px; }
+.strip { display: flex; gap: 8px; overflow-x: auto; margin: 12px -18px 0; padding: 2px 18px 4px; scrollbar-width: none; scroll-snap-type: x proximity; }
+.strip::-webkit-scrollbar { display: none; }
+.strip button { flex: 0 0 132px; scroll-snap-align: start; scroll-margin-left: 18px; background: none; border: none; padding: 0; text-align: left; cursor: pointer; display: flex; flex-direction: column; gap: 5px; }
+.strip .thumb { height: 84px; border-radius: 9px; background: #f7fafc; box-shadow: inset 0 0 0 1px var(--line); display: flex; align-items: center; justify-content: center; padding: 6px; }
+.strip .thumb svg { max-height: 72px; width: auto; max-width: 120px; }
+.strip span { font-size: 13px; font-weight: 600; line-height: 1.2; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.strip b { font-family: var(--cond); font-size: 15px; color: var(--muted); font-variant-numeric: tabular-nums; }
+
+/* feel: everything you press gives a little */
+.btn, .chip, .seg button, .tool, .step-chip, .rate button, .reps button, .mic { transition: transform 0.12s var(--out), background-color 0.12s, border-color 0.12s, color 0.12s, box-shadow 0.12s; }
+.btn:active:not(:disabled), .chip:active, .tool:active, .rate button:active, .reps button:active { transform: scale(0.96); }
+.btn { border-radius: 10px; }
+.btn-primary:hover:not(:disabled), .btn-run:hover { background: #c01f35; border-color: #c01f35; }
+.btn-dark:hover:not(:disabled) { background: #2c3650; border-color: #2c3650; }
+.drill-card-main:active, .plan-card-main:active, .start-card:active, .ask:active, .day:active { opacity: 0.85; }
+@media (hover: hover) {
+  .drill-card:hover, .start-card:hover, .plan-card:not(.open-card):hover { box-shadow: 0 0 0 1px var(--edge), var(--shadow-2); transform: translateY(-2px); }
+  .btn:not(.btn-primary):not(.btn-dark):not(.btn-ghost):not(.btn-run):hover:not(:disabled) { background: var(--soft); }
+  .chip:not(.on):hover, .seg button:not(.on):hover { background: var(--soft); }
+}
+@keyframes fade-in { from { opacity: 0; } }
+@keyframes rise { from { opacity: 0; transform: translateY(14px); } }
+@keyframes sheet-up { from { transform: translateY(100%); } }
+.modal-back, .sheet-back, .show { animation: fade-in 0.16s ease-out; }
+.modal, .sheet { animation: rise 0.24s var(--out); border-radius: 18px; }
+.toast { animation: rise-c 0.22s var(--out); }
+@keyframes rise-c { from { opacity: 0; transform: translate(-50%, 12px); } }
+
+@media (max-width: 760px) {
+  h1, .page-head h1 { font-size: 32px; }
+  .topbar { justify-content: space-between; }
+  .team-pill { display: flex; font-size: 17px; max-width: 50vw; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .tabs-bottom { background: rgba(255, 255, 255, 0.96); border-top: none; box-shadow: 0 -1px 0 var(--line); }
+  .tabs-bottom a { position: relative; }
+  .tabs-bottom a.on { color: var(--ink); }
+  .tabs-bottom a.on svg { color: var(--red); }
+  .tabs-bottom a.on::before { content: ''; position: absolute; top: -4px; width: 28px; height: 3px; border-radius: 0 0 3px 3px; background: var(--red); }
+  .drill-card .thumb { height: 112px; padding: 7px; }
+  .drill-card .thumb svg { max-height: 98px; }
+  .drill-card h3 { font-size: 18px; }
+  .drill-facts { font-size: 12px; }
+  .next-card { padding: 14px; }
+  .next-name { font-size: 32px; }
+  .strip { margin: 12px -14px 0; padding: 2px 14px 4px; }
+  .strip button { scroll-margin-left: 14px; flex-basis: 118px; }
+  .why { font-size: 21px; }
+  .sheet-actions .btn-ghost { width: 44px; padding: 0; }
+  .sheet { animation: sheet-up 0.3s var(--out); border-radius: 18px 18px 0 0; }
+  .seg { display: flex; }
+  .seg button { flex: 1 1 auto; padding: 0 8px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
 }

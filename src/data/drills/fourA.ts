@@ -150,7 +150,7 @@ export const fourADrills: Drill[] = [
       'Backhand-only relay legs.',
       'With 6 players, make it three legs and a 3v3.',
     ],
-    steps: ['Leg 2: A2 wins the race back to the blue line', 'X2 leaves his puck and races back; A2 drives wide', 'X1 guards the slot, A2 finds A1 at the back post', 'A1 shoots'],
+    steps: ['Leg 2: A2 wins the race back to the blue line', 'X2 leaves the puck and races back; A2 drives wide', 'X1 guards the slot, A2 finds A1 at the back post', 'A1 shoots'],
     tokens: [
       { id: 'a2', kind: 'player', label: 'A2', x: 112, y: 20 },
       { id: 'x2', kind: 'opponent', label: 'X2', x: 106, y: 68 },
@@ -259,7 +259,7 @@ export const fourADrills: Drill[] = [
   {
     id: 'four-2v1-ping-pong',
     name: '2v1 Ping-Pong',
-    summary: 'Nonstop 2v1s back and forth across the neutral zone. Two attack one. When the rep ends, the defender and his waiting partner go 2v1 the other way against whoever took the shot. Four players, no lines, every rep is an odd-man rush.',
+    summary: 'Nonstop 2v1s back and forth across the neutral zone. Two attack one. When the rep ends, the defender and a waiting partner go 2v1 the other way against whoever took the shot. Four players, no lines, every rep is an odd-man rush.',
     category: 'small-area',
     ages: ['10U', '12U', '14U', '16U', '18U', 'Adult'],
     level: 'core',
@@ -307,11 +307,11 @@ export const fourADrills: Drill[] = [
     game: {
       teams: 'Two pairs (A and X), no goalies. With 3 players it still works: the shooter defends, the other two attack.',
       area: 'Neutral zone, blue line to blue line. A small net on each side board, mouths facing each other, with a puck pile beside each net.',
-      scoring: 'Goal = 1 for the attacking pair. Lone defender who steals it and gets it to his partner = 1.',
+      scoring: 'Goal = 1 for the attacking pair. Lone defender who steals it and gets it to their partner = 1.',
       rounds: 'Play continuously for 2 minutes, rest 1 minute. First pair to 5 goals wins the game.',
       constraints: [
-        'The rep ends on a goal, a miss, or a steal. The player who shot (or lost it) is the lone defender going back. His partner stays and grabs a puck from the pile by that net.',
-        'Steal it? Go right away with your partner. Goal or miss? Your partner starts the attack with a puck from the pile at his net.',
+        'The rep ends on a goal, a miss, or a steal. The player who shot (or lost it) is the lone defender going back. Their partner stays and grabs a puck from the pile by that net.',
+        'Steal it? Go right away with your partner. Goal or miss? Your partner starts the attack with a puck from the pile at that net.',
         'Attackers have to make one pass before they shoot.',
       ],
       twist: 'Ghost! Once per game each pair can yell it, and the resting partner sprints back too. That rep is 2v2, and a stop by the ghost pair counts 2.',
@@ -378,7 +378,7 @@ export const fourADrills: Drill[] = [
         'Cops can\'t go inside the vault. Steal with your stick, no body checks.',
         'Puck out of the zone without control (a clear, not a carry) doesn\'t count: back to the vault.',
       ],
-      twist: 'Getaway driver: the coach stands just past the blue line. A tape-to-tape pass to the coach is a double escape (2). If the coach has to reach for it, he drops it back in for the cops.',
+      twist: 'Getaway driver: the coach stands just past the blue line. A tape-to-tape pass to the coach is a double escape (2). If the coach has to reach for it, it drops back in for the cops.',
     },
     tags: ['4 skaters', 'fun', 'breakout', 'forecheck', 'compete', '2v2', 'support'],
     source: 'bank',

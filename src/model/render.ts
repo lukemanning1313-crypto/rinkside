@@ -23,7 +23,7 @@ export interface Theme {
 }
 
 export const WHITEBOARD: Theme = {
-  ice: '#FFFFFF',
+  ice: '#FCFEFF',
   boards: '#1D2433',
   red: '#D7263D',
   blue: '#1F4FD8',
@@ -84,12 +84,26 @@ export function rinkMarkup(th: Theme): string {
   const c = (x: number, y: number, r: number, stroke: string, fill = 'none', sw = 0.35) =>
     `<circle cx="${x}" cy="${y}" r="${r}" fill="${fill}" stroke="${fill === 'none' ? stroke : 'none'}" stroke-width="${sw}"/>`;
   const R = RINK;
-  let s = `<rect x="0" y="0" width="200" height="85" rx="${R.corner}" ry="${R.corner}" fill="${th.ice}" stroke="${th.boards}" stroke-width="1.2"/>`;
+  let s = `<rect x="0" y="0" width="200" height="85" rx="${R.corner}" ry="${R.corner}" fill="${th.ice}" stroke="${th.boards}" stroke-width="1.4"/>`;
+  // yellow kick plate along the bottom of the boards
+  s += `<rect x="1" y="1" width="198" height="83" rx="${R.corner - 1}" ry="${R.corner - 1}" fill="none" stroke="#F2C230" stroke-width="0.6"/>`;
   s += `<rect x="74.45" y="0.6" width="1.1" height="83.8" fill="${th.blue}"/><rect x="124.45" y="0.6" width="1.1" height="83.8" fill="${th.blue}"/>`;
   s += `<rect x="99.5" y="0.6" width="1" height="83.8" fill="${th.red}"/>`;
   s += `<line x1="11" y1="5.8" x2="11" y2="79.2" stroke="${th.red}" stroke-width="0.35"/><line x1="189" y1="5.8" x2="189" y2="79.2" stroke="${th.red}" stroke-width="0.35"/>`;
   s += c(100, 42.5, 15, th.blue) + `<circle cx="100" cy="42.5" r="0.6" fill="${th.blue}"/>`;
-  for (const [x, y] of R.zoneDots) s += c(x, y, 15, th.red) + `<circle cx="${x}" cy="${y}" r="1" fill="${th.red}"/>`;
+  // white breaks in the red line, and the referee's crease
+  for (let y = 4; y < 84; y += 6) s += `<rect x="99.72" y="${y}" width="0.56" height="1.6" fill="${th.ice}"/>`;
+  s += `<path d="M90 84.2 A10 10 0 0 1 110 84.2" fill="none" stroke="${th.red}" stroke-width="0.3"/>`;
+  for (const [x, y] of R.zoneDots) {
+    s += c(x, y, 15, th.red) + `<circle cx="${x}" cy="${y}" r="1" fill="${th.red}"/>`;
+    let m = '';
+    // hash marks on the circle, and the L's around the dot
+    for (const sx of [-1, 1]) for (const sy of [-1, 1]) {
+      m += `M${x + sx * 2.9} ${y + sy * 14.7}v${sy * 2}`;
+      m += `M${x + sx * 2} ${y + sy * 3.75}v${sy * -3}h${sx * 4}`;
+    }
+    s += `<path d="${m}" fill="none" stroke="${th.red}" stroke-width="0.28"/>`;
+  }
   for (const [x, y] of R.neutralDots) s += `<circle cx="${x}" cy="${y}" r="0.9" fill="${th.red}"/>`;
   s += `<path d="M11 38.5 L15.5 38.5 A4 4 0 0 1 15.5 46.5 L11 46.5 Z" fill="${th.crease}" stroke="${th.red}" stroke-width="0.3"/>`;
   s += `<path d="M189 38.5 L184.5 38.5 A4 4 0 0 0 184.5 46.5 L189 46.5 Z" fill="${th.crease}" stroke="${th.red}" stroke-width="0.3"/>`;

@@ -328,8 +328,9 @@ export function DrillScreen({ id, edit }: { id: string; edit?: boolean }) {
 function DrillDetails({ d }: { d: Drill }) {
   return (
     <>
-      <DrillMeta d={d} />
+      {d.why && <p className="why">{d.why}</p>}
       {d.summary && <p className="summary">{d.summary}</p>}
+      <DrillMeta d={d} />
       {d.game && (
         <div className="game-card">
           <h3><Icon name="whistle" size={18} />Game rules</h3>
@@ -361,7 +362,8 @@ function DrillDetails({ d }: { d: Drill }) {
           <ul className="plain">{d.progressions.map((c, i) => <li key={i}>{c}</li>)}</ul>
         </>
       )}
-      {d.equipment.length > 0 && <p className="muted"><b>Gear:</b> {d.equipment.join(', ')} · <b>Goalies:</b> {d.goalies}</p>}
+      {d.noGoalie && <><h3>No goalie?</h3><p className="no-goalie">{d.noGoalie}</p></>}
+      {d.equipment.length > 0 && <p className="gear"><b>Bring:</b> {d.equipment.map((e) => e.charAt(0).toLowerCase() + e.slice(1)).join(' · ')}</p>}
     </>
   );
 }

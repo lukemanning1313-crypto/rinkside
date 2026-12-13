@@ -11,13 +11,15 @@ import { shareLink } from '../store/share.ts';
 import { AddToPlan, DrillDetails, copyDrill } from '../screens/DrillScreen.tsx';
 
 // A drill as a pop-up card over the library: scroll it, flip to the next one, close and land where you were.
-export function DrillSheet({ list, index, onIndex, onClose, onPick, pickLabel }: {
+export function DrillSheet({ list, index, onIndex, onClose, onPick, pickLabel, inPlan }: {
   list: Drill[];
   index: number;
   onIndex: (i: number) => void;
   onClose: () => void;
   onPick?: (d: Drill) => void;
   pickLabel?: string;
+  /** Opened from a practice that already has these drills. */
+  inPlan?: boolean;
 }) {
   const store = useStore();
   const d = list[index];
@@ -94,11 +96,13 @@ export function DrillSheet({ list, index, onIndex, onClose, onPick, pickLabel }:
           <div className="sheet-actions">
             {onPick ? (
               <button className="btn btn-primary" onClick={() => { onPick(d); close(); }}><Icon name="plus" />{pickLabel ?? 'Add'}</button>
+            ) : inPlan ? (
+              <button className="btn btn-dark" onClick={() => setShow(true)}><Icon name="expand" />Show the players</button>
             ) : (
               <button className="btn btn-primary" onClick={() => setAddTo(true)}><Icon name="plus" />Add to plan</button>
             )}
             <button className={'btn btn-ghost' + (fav ? ' fav' : '')} onClick={() => store.toggleFavorite(d.id)} aria-label={fav ? 'Remove from favorites' : 'Add to favorites'}><Icon name="star" filled={fav} /><span className="hide-sm">{fav ? 'Saved' : 'Favorite'}</span></button>
-            <button className="btn btn-ghost" onClick={() => setShow(true)} aria-label="Show the players, full screen"><Icon name="expand" /><span className="hide-sm">Show players</span></button>
+            {!inPlan && <button className="btn btn-ghost" onClick={() => setShow(true)} aria-label="Show the players, full screen"><Icon name="expand" /><span className="hide-sm">Show players</span></button>}
             {!onPick && <button className="btn btn-ghost" onClick={edit}><Icon name="edit" /><span className="hide-sm">{isBank(d) ? 'Copy & edit' : 'Edit'}</span></button>}
             {!onPick && store.data.settings.modules.sharing && <button className="btn btn-ghost" onClick={async () => setShare(await shareLink({ kind: 'drill', drill: d }))} aria-label="Share"><Icon name="share" /></button>}
           </div>

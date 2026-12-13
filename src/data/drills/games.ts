@@ -117,7 +117,7 @@ export const gamesDrills: Drill[] = [
   {
     id: 'sag-1v1-net-front-war',
     name: 'Net-Front Wars 1v1',
-    summary: 'A forward fights for the net front while a D boxes him out. Coach shoots low from the point; the forward scores on tips and rebounds, the D scores by tying up the stick or clearing.',
+    summary: 'A forward fights for the net front while a D boxes them out. Coach shoots low from the point; the forward scores on tips and rebounds, the D scores by tying up the stick or clearing.',
     category: 'small-area',
     ages: ['10U', '12U', '14U', '16U', '18U', 'Adult'],
     level: 'core',
@@ -450,7 +450,7 @@ export const gamesDrills: Drill[] = [
     level: 'core',
     minutes: 12,
     ice: 'zone',
-    players: { min: 4, max: 12 },
+    players: { min: 6, max: 12 },
     goalies: 1,
     equipment: ['Pucks'],
     coachingPoints: [
@@ -504,7 +504,7 @@ export const gamesDrills: Drill[] = [
     level: 'core',
     minutes: 12,
     ice: 'zone',
-    players: { min: 4, max: 10 },
+    players: { min: 6, max: 10 },
     goalies: 0,
     equipment: ['Pucks', '4 small nets', 'Pinnies'],
     coachingPoints: [
@@ -564,7 +564,7 @@ export const gamesDrills: Drill[] = [
     level: 'intro',
     minutes: 10,
     ice: 'neutral',
-    players: { min: 4, max: 8 },
+    players: { min: 6, max: 8 },
     goalies: 0,
     equipment: ['Pucks', 'Pinnies'],
     coachingPoints: [
@@ -677,13 +677,13 @@ export const gamesDrills: Drill[] = [
   {
     id: 'sys-breakout-reverse-vs-f1',
     name: 'Breakout: Reverse vs F1 Pressure',
-    summary: 'Coach dumps it in. D1 retrieves with a forechecker on his strong side and reverses behind the net to D2, who goes up the wall to the winger. The winger bumps it to the center swinging through the middle.',
+    summary: 'Coach dumps it in. D1 retrieves with a forechecker on the strong side and reverses behind the net to D2, who goes up the wall to the winger. The winger bumps it to the center swinging through the middle.',
     category: 'systems',
     ages: ['12U', '14U', '16U', '18U', 'Adult'],
     level: 'core',
     minutes: 12,
     ice: 'half',
-    players: { min: 4, max: 12 },
+    players: { min: 5, max: 12 },
     goalies: 0,
     equipment: ['Pucks'],
     coachingPoints: [
@@ -692,7 +692,7 @@ export const gamesDrills: Drill[] = [
       'D2 calls "reverse!" and gets to the far corner with the stick on the ice.',
       'Winger: back to the boards at the hash marks, bump it to the middle on one touch.',
     ],
-    progressions: ['X1 can choose which side to forecheck: D1 reads it and either reverses or goes up his own wall.', 'Add a second forechecker on D2.'],
+    progressions: ['X1 can choose which side to forecheck: D1 reads it and either reverses or goes up the same wall.', 'Add a second forechecker on D2.'],
     steps: ['Coach dumps it in', 'D1 reverses behind the net', 'D2 up the wall to F1', 'F1 bumps it to F2 in the middle', 'F2 skates it out'],
     tokens: [
       { id: 'c', kind: 'coach', label: 'C', x: 104, y: 60 },
@@ -725,7 +725,7 @@ export const gamesDrills: Drill[] = [
   {
     id: 'sys-forecheck-1-2-2',
     name: '1-2-2 Forecheck: Angle and Seal',
-    summary: 'F1 angles the puck carrier behind the net to one side. When he rims it up the wall, F2 closes on the winger, the strong-side D pinches to seal the boards, and F3 slides to the middle for the turnover.',
+    summary: 'F1 angles the puck carrier behind the net to one side. When it\'s rimmed up the wall, F2 closes on the winger, the strong-side D pinches to seal the boards, and F3 slides to the middle for the turnover.',
     category: 'systems',
     ages: ['12U', '14U', '16U', '18U', 'Adult'],
     level: 'core',
@@ -735,7 +735,7 @@ export const gamesDrills: Drill[] = [
     goalies: 1,
     equipment: ['Pucks'],
     coachingPoints: [
-      'F1: take a curved route that cuts off one side. Steer him, don\'t chase him.',
+      'F1: take a curved route that cuts off one side. Steer them, don\'t chase.',
       'F2 and F3: stay at the tops of the circles until the puck tells you to go.',
       'F2 closes on the winger as the pass arrives, not before.',
       'Strong-side D pinches only when F2 has engaged; weak-side D slides to the middle.',
@@ -781,12 +781,12 @@ export const gamesDrills: Drill[] = [
     goalies: 1,
     equipment: ['Pucks'],
     coachingPoints: [
-      'F1: get there fast and finish on the body, stick on his stick.',
+      'F1: get there fast and finish on the body, stick on stick.',
       'F2: read F1. If F1 is first on the puck, go take away the next pass.',
       'F3: stay high in the slot until the puck turns over, then get open.',
       'D: hold the blue line and keep the puck in the zone.',
     ],
-    progressions: ['Breakout D chooses: reverse, or up his own wall to a winger.', 'Add a breakout winger so F3 has to read two options.'],
+    progressions: ['Breakout D chooses: reverse, or up the same wall to a winger.', 'Add a breakout winger so F3 has to read two options.'],
     steps: ['Dump in: F1 to the puck, F2 reads', 'D reverses behind the net', 'F2 jumps the reverse, finds F3', 'Shot from the slot'],
     tokens: [
       { id: 'c', kind: 'coach', label: 'C', x: 106, y: 72 },
@@ -832,7 +832,7 @@ export const gamesDrills: Drill[] = [
     goalies: 1,
     equipment: ['Pucks'],
     coachingPoints: [
-      'Strong-side D: body on body, stick on stick. Pin him, don\'t chase him behind the net.',
+      'Strong-side D: body on body, stick on stick. Pin them, don\'t chase behind the net.',
       'Center: low support, inside the D, ready to pick up a loose puck.',
       'Wingers: stay above the puck. Strong side jumps the point, weak side covers the high slot.',
       'Block it, then get it out: off the glass or along the boards past the blue line.',
@@ -925,7 +925,7 @@ export const gamesDrills: Drill[] = [
     level: 'advanced',
     minutes: 12,
     ice: 'zone',
-    players: { min: 5, max: 10 },
+    players: { min: 9, max: 10 },
     goalies: 1,
     equipment: ['Pucks'],
     coachingPoints: [
@@ -969,7 +969,7 @@ export const gamesDrills: Drill[] = [
     level: 'core',
     minutes: 12,
     ice: 'zone',
-    players: { min: 8, max: 12 },
+    players: { min: 9, max: 12 },
     goalies: 1,
     equipment: ['Pucks'],
     coachingPoints: [
@@ -1018,14 +1018,14 @@ export const gamesDrills: Drill[] = [
     level: 'core',
     minutes: 12,
     ice: 'half',
-    players: { min: 4, max: 12 },
+    players: { min: 5, max: 12 },
     goalies: 1,
     equipment: ['Pucks'],
     coachingPoints: [
       'D: move it across quick and flat. One touch if you can.',
       'Center: curl back to the puck, then turn and come with speed.',
       'Stretch forward: stay onside, get wide, then drive the far post.',
-      'Pass ahead of the curling forward so he takes it in stride.',
+      'Pass ahead of the curling forward so they take it in stride.',
     ],
     progressions: ['Add a forechecker who pressures D1 so D2 has to read: hit the center or go back to D1.', 'Second defender joins: 2-on-2 off the regroup.'],
     steps: ['Coach hits D1, forwards swing', 'D-to-D across', 'D2 hits F2 with speed', 'Attack 2-on-1', 'Shot'],

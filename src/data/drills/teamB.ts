@@ -22,7 +22,7 @@ export const teamBDrills: Drill[] = [
       'Head on a swivel: look at the puck, then find your player.',
     ],
     progressions: ['No sticks for the defenders: feet and talking only.', 'Attackers can skate anywhere once the coach yells "Live!"', 'Have 20 and a full sheet? Run it in both ends so nobody waits.'],
-    steps: ['Puck goes corner to corner, all five slide', 'Live! D2 steps in and wins it', 'D2 passes up the wall to LW', 'LW skates it out, C goes with him'],
+    steps: ['Puck goes corner to corner, all five slide', 'Live! D2 steps in and wins it', 'D2 passes up the wall to LW', 'LW skates it out, C goes too'],
     tokens: [
       { id: 'd1', kind: 'player', label: 'D1', x: 178, y: 64 },
       { id: 'd2', kind: 'player', label: 'D2', x: 176, y: 45 },
@@ -73,7 +73,7 @@ export const teamBDrills: Drill[] = [
       'Center: swing low and slow, get open under the winger, then leave with speed.',
     ],
     progressions: ['Send two forecheckers, then three.', 'After the breakout, turn it up at the red line and come back 5-on-2 against the next unit\'s D.', 'Got the whole sheet? Run it at both ends so each line is half as long.'],
-    steps: ['Coach dumps it, everyone gets to his spot', '"Over!" D1 goes behind the net to D2', 'D2 up to LW, C swings under him', 'LW bumps it to C and out they go'],
+    steps: ['Coach dumps it, everyone gets to their spot', '"Over!" D1 goes behind the net to D2', 'D2 up to LW, C swings underneath', 'LW bumps it to C and out they go'],
     tokens: [
       { id: 'd1', kind: 'player', label: 'D1', x: 139, y: 62 },
       { id: 'd2', kind: 'player', label: 'D2', x: 146, y: 30 },
@@ -123,13 +123,13 @@ export const teamBDrills: Drill[] = [
     goalies: 2,
     equipment: ['Pucks', 'Pinnies'],
     coachingPoints: [
-      'First forechecker (X1): skate an arc and take away the pass back to the other D. Make him go up the wall.',
+      'First forechecker (X1): skate an arc and take away the pass back to the other D. Make them go up the wall.',
       'X2 and X3: puck-side one jumps the wall, the other slides to the middle.',
       'The two D (X4, X5) hold the far blue line until the puck is won.',
       'Win it, then first pass goes to the middle. X1 touches the blue line so nobody is offside.',
     ],
     progressions: ['Walk it once at half speed with no turnover before going live.', 'Let the regrouping unit hit the center in the middle if X2 is late.', 'Keep score: turnover = 1, goal off a turnover = 3.'],
-    steps: ['D to D: X1 steers him to the wall', 'Wall pass: X3 jumps it and picks it off', 'X3 to X2 in the middle, X1 tags up onside', 'X2 drives and shoots, X1 to the net'],
+    steps: ['D to D: X1 steers it to the wall', 'Wall pass: X3 jumps it and picks it off', 'X3 to X2 in the middle, X1 tags up onside', 'X2 drives and shoots, X1 to the net'],
     tokens: [
       { id: 'd1', kind: 'player', label: 'D1', x: 58, y: 28 },
       { id: 'd2', kind: 'player', label: 'D2', x: 58, y: 58 },
@@ -188,7 +188,7 @@ export const teamBDrills: Drill[] = [
       'Kill gets it once, kill gets it out: hard off the glass, no cute passes.',
     ],
     progressions: ['After a clear, the power play has to break out and enter again.', 'Play 5v3 for the last 15 seconds of a shift.', 'Swap jobs halfway through so everyone plays both sides.'],
-    steps: ['P2 up to P1: X1 jumps out at him', 'P1 across to P3 before the box can slide', 'P3 shoots, net-front players look for it', 'X4 gets the rebound and clears it off the glass'],
+    steps: ['P2 up to P1: X1 jumps out', 'P1 across to P3 before the box can slide', 'P3 shoots, net-front players look for it', 'X4 gets the rebound and clears it off the glass'],
     tokens: [
       { id: 'a1', kind: 'player', label: 'P1', x: 133, y: 42 },
       { id: 'a2', kind: 'player', label: 'P2', x: 150, y: 13 },
@@ -235,12 +235,12 @@ export const teamBDrills: Drill[] = [
     goalies: 1,
     equipment: ['Pucks', 'Pinnies'],
     coachingPoints: [
-      'Everyone knows the play before the center puts his stick down.',
+      'Everyone knows the play before the center\'s stick goes down.',
       'Center: low and strong on the bottom hand, pull it back, then go to the net.',
       'D1: move the puck along the blue line right away. Walk it until you see a lane.',
-      'F2 gets to the net first. The goalie can\'t stop what he can\'t see.',
+      'F2 gets to the net first. The goalie can\'t stop what they can\'t see.',
     ],
-    progressions: ['Second play: F2 drops behind the circle and the center pulls it straight back to him for a quick shot.', 'Third play: what to do on a lost draw. F2 and F3 jump on their D right away.', 'Defending five scores a point by getting it over the blue line.'],
+    progressions: ['Second play: F2 drops behind the circle and the center pulls it straight back for a quick shot.', 'Third play: what to do on a lost draw. F2 and F3 jump their D right away.', 'Defending five scores a point by getting it over the blue line.'],
     steps: ['F1 wins it back to D1, F2 to the net', 'D1 walks to the middle, D2 slides out', 'D1 shoots low, F1 goes for the rebound'],
     tokens: [
       { id: 'f1', kind: 'player', label: 'F1', x: 163.5, y: 63 },
@@ -531,7 +531,7 @@ export const teamBDrills: Drill[] = [
   {
     id: 'team-sag-tag-team',
     name: 'Tag Team 4v4',
-    summary: 'Cross-ice 4v4 in one zone with two nets. Everyone waiting spreads out around the edge as a passer for his own team. Pass to one of them and you swap: he jumps in with the puck and you take his spot. The lines change themselves and the puck never stops.',
+    summary: 'Cross-ice 4v4 in one zone with two nets. Everyone waiting spreads out around the edge as a passer for their own team. Pass to one of them and you swap: they jump in with the puck and you take the spot. The lines change themselves and the puck never stops.',
     category: 'small-area',
     ages: ['10U', '12U', '14U', '16U', '18U', 'Adult'],
     level: 'core',
@@ -544,7 +544,7 @@ export const teamBDrills: Drill[] = [
       'In trouble? Use the edge. There is always a teammate with time and space.',
       'Passers: stick on the ice, knees bent, know your next play before you get it.',
       'Come in with speed. Take the pass moving, not standing still.',
-      'Defenders: a swap means a fresh player with the puck. Talk and pick him up early.',
+      'Defenders: a swap means a fresh player with the puck. Talk and pick them up early.',
     ],
     progressions: ['Passers get one touch: come in shooting or come in passing.', 'You have to use the edge once before you can score.', 'Play 3v3 inside for more room and more swaps.'],
     steps: ['A1 is under pressure and passes to the edge', 'Swap! A5 jumps in, A1 takes the spot', 'A5 finds A2, one-timer'],
@@ -586,8 +586,8 @@ export const teamBDrills: Drill[] = [
       scoring: 'Goal = 1. Goal by the player who just tagged in = 2.',
       rounds: 'Three games of 3 minutes, running clock. The coach feeds a new puck after every goal.',
       constraints: [
-        'Pass to a teammate on the edge and you have to swap with him. No passing back and forth.',
-        'Nobody can pressure a player on the edge. He has three seconds to come in with the puck.',
+        'Pass to a teammate on the edge and you have to swap with them. No passing back and forth.',
+        'Nobody can pressure a player on the edge. They have three seconds to come in with the puck.',
         'Nobody plays longer than 45 seconds. The coach calls your name if you forget to tag out.',
       ],
       twist: 'Double tag! Coach yells it once a game: everyone inside races to the edge and everyone on the edge jumps in. The puck is live, so the first team to change gets a free look at the net.',
@@ -610,7 +610,7 @@ export const teamBDrills: Drill[] = [
     coachingPoints: [
       'Puck first, then change: get it deep or make a safe pass before you leave.',
       'Skate hard to the bench. A lazy change is a 4-on-2 against.',
-      'Next pair: know who you are going for, and leave when he reaches the bench.',
+      'Next pair: know who you are going for, and leave when they reach the bench.',
       'The pair staying on covers the middle until help arrives.',
     ],
     progressions: ['No horn: pairs decide when to change, 30 seconds at most.', 'Change all four at once.', 'Take one goalie out and play with one net, clearing past the blue line first.'],
@@ -683,7 +683,7 @@ export const teamBDrills: Drill[] = [
     equipment: ['Pucks'],
     coachingPoints: [
       'Shooters: hit the net every time. Low and on goal helps the goalie. Off the glass helps nobody.',
-      'Wait for the goalie to be on his feet and set before the next puck moves.',
+      'Wait for the goalie to be on their feet and set before the next puck moves.',
       'Goalie on the wing shot: get square, come out, and steer the rebound to the corner.',
       'Goalie on the screen: get low and find the puck around the traffic.',
       'Goalie on the pass: turn your head first, then push across in one move.',

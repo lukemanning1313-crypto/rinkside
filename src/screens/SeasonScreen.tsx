@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import type { AgeGroup, Category, IceArea, Plan, Season, SeasonSlot, SeasonWeek } from '../model/types.ts';
+import type { AgeGroup, Category, DrillStyle, IceArea, Plan, Season, SeasonSlot, SeasonWeek } from '../model/types.ts';
 import { AGE_GROUPS, CATEGORIES } from '../model/types.ts';
 import { DAY_NAMES, addDays, daysBetween, monday, today } from '../model/dates.ts';
 import { wasRun } from '../model/history.ts';
@@ -8,7 +8,7 @@ import { defaultSeasonName, nextSeason, openSlots, plansIn, seasonMondays, seaso
 import { useStore, uid } from '../store/store.tsx';
 import { go } from '../store/router.ts';
 import { Icon } from '../components/Icon.tsx';
-import { Modal, Segmented, Stepper, fmtTime, fmtDate, toast } from '../components/ui.tsx';
+import { GoaliePick, Modal, Segmented, Stepper, StylePick, groupLabel, fmtTime, fmtDate, toast } from '../components/ui.tsx';
 import { planMinutes, useBuildSlot } from './PlansScreen.tsx';
 
 const SKILLS = CATEGORIES.filter((c) => !['warmup', 'cooldown', 'small-area'].includes(c.id));
@@ -103,7 +103,7 @@ function SeasonSummary({ season }: { season: Season }) {
   const days = season.slots.map((s) => `${DAY_NAMES[s.dow]} ${fmtTime(s.start)}`).join(', ');
   return (
     <section className="card season-sum">
-      <p className="muted">{fmtDate(season.start)} to {fmtDate(season.end)} · {days || 'no set days'} · {season.age} · {season.players} skaters</p>
+      <p className="muted">{fmtDate(season.start)} to {fmtDate(season.end)} · {days || 'no set days'} · {season.age} · {groupLabel(season.players, season.goalies)}</p>
       <p className="season-count"><b>{run.length}</b> of {Math.max(total, run.length)} practices run</p>
       {run.length > 0 && (
         <details>
@@ -227,6 +227,8 @@ function SeasonForm({ season, onDone }: { season?: Season; onDone: (id?: string)
   const [name, setName] = useState(season?.name ?? '');
   const [age, setAge] = useState<AgeGroup>(season?.age ?? s0.defaultAge);
   const [players, setPlayers] = useState(season?.players ?? s0.groupSize ?? 12);
+  const [goalies, setGoalies] = useState(season?.goalies ?? s0.goalies ?? 1);
+  const [style, setStyle] = useState<DrillStyle>(season?.style ?? s0.style ?? 'mix');
   const [slots, setSlots] = useState<SeasonSlot[]>(season?.slots ?? []);
   const toggleDay = (dow: number) => setSlots(slots.some((x) => x.dow === dow)
     ? slots.filter((x) => x.dow !== dow)
@@ -236,7 +238,7 @@ function SeasonForm({ season, onDone }: { season?: Season; onDone: (id?: string)
   const bad = end < start ? 'The last day is before the first day.' : slots.length === 0 ? 'Pick at least one practice day.' : '';
 
   const save = () => {
-    const next: Season = { id: season?.id ?? uid('s'), name: name.trim() || defaultSeasonName(start), start, end, age, players, slots, skip: season?.skip ?? [] };
+    const next: Season = { id: season?.id ?? uid('s'), name: name.trim() || defaultSeasonName(start), start, end, age, players, goalies, style, slots, skip: season?.skip ?? [] };
     store.update((d) => {
       const have = new Set(d.season.filter((w) => w.seasonId === next.id || (!w.seasonId && w.focus)).map((w) => w.weekOf));
       const fresh = suggestWeeks(next, () => uid('w')).filter((w) => !have.has(w.weekOf));
@@ -244,7 +246,7 @@ function SeasonForm({ season, onDone }: { season?: Season; onDone: (id?: string)
         ...d,
         seasons: [...d.seasons.filter((x) => x.id !== next.id), next],
         season: [...d.season, ...fresh],
-        settings: season ? d.settings : { ...d.settings, defaultAge: age, groupSize: players },
+        settings: season ? d.settings : { ...d.settings, defaultAge: age, groupSize: players, goalies, style },
       };
     });
     toast(season ? 'Season updated' : `${weeks} weeks planned. Change any theme you like.`);
@@ -276,8 +278,12 @@ function SeasonForm({ season, onDone }: { season?: Season; onDone: (id?: string)
       </label>
       <div className="form-row">
         <label>Usual skaters<Stepper value={players} min={2} max={40} onChange={setPlayers} /></label>
-        <label>Season name<input value={name} onChange={(e) => setName(e.target.value)} placeholder={defaultSeasonName(start)} /></label>
+        <label>Usual goalies<GoaliePick value={goalies} onChange={setGoalies} /></label>
       </div>
+      <label>Drills
+        <StylePick value={style} onChange={setStyle} />
+      </label>
+      <label>Season name<input value={name} onChange={(e) => setName(e.target.value)} placeholder={defaultSeasonName(start)} /></label>
       <div className="row-actions">
         <button className="btn btn-primary btn-lg" disabled={!!bad} onClick={save}><Icon name="check" />{season ? 'Save changes' : `Plan ${weeks} week${weeks === 1 ? '' : 's'}`}</button>
         {season && <button className="btn btn-ghost danger" onClick={() => {

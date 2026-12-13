@@ -288,7 +288,7 @@ export const skillsDrills: Drill[] = [
     coachingPoints: [
       'Pivot on the balls of the feet, heels close, no hop.',
       'Keep your eyes looking up the ice the whole time; only the hips turn.',
-      'Backward to forward: open the hips like a door and step straight out (Mohawk).',
+      'Backward to forward: open the hips like a door and step straight out, skates at 10 and 2.',
       'Stay low through the pivot so you don’t lose speed.',
     ],
     progressions: ['Coach points the pivot side at the last second.', 'Add a puck: keep it in front through every pivot.'],
@@ -315,7 +315,7 @@ export const skillsDrills: Drill[] = [
       { id: 'l7', kind: 'backward', step: 3, actor: 'p1', pts: [[90, 63], [90, 78]] },
       { id: 'l8', kind: 'backward', step: 3, actor: 'p2', pts: [[110, 63], [110, 78]] },
     ],
-    tags: ['transitions', 'pivots', 'mohawk', 'backward skating', 'stations'],
+    tags: ['transitions', 'pivots', '10-and-2', 'backward skating', 'stations'],
     source: 'bank',
   },
   {
@@ -560,8 +560,8 @@ export const skillsDrills: Drill[] = [
   },
   {
     id: 'sk-puck-walk-the-line',
-    name: 'Walk the Line Mohawk',
-    summary: 'The coach hits D1 at the point. D1 opens the hips into a Mohawk and walks the blue line toward the middle with the puck, then shoots through the lane with a forward screening the goalie.',
+    name: 'Walk the Line, Hips Open',
+    summary: 'The coach hits D1 at the point. D1 opens the hips, skates at 10 and 2, and walks the blue line toward the middle with the puck, then shoots through the lane with a forward screening the goalie.',
     category: 'puck-skills',
     ages: ['14U', '16U', '18U', 'Adult'],
     level: 'advanced',
@@ -577,7 +577,7 @@ export const skillsDrills: Drill[] = [
       'Shoot when the lane opens; low and hard for a tip.',
     ],
     progressions: ['Coach steps out as a shot blocker; fake the shot and walk past.', 'Walk the line both ways, forehand and backhand side.'],
-    steps: ['Coach hits D1 at the point', 'Mohawk: walk the line to the middle', 'Shot through the screen'],
+    steps: ['Coach hits D1 at the point', 'Open the hips: walk the line to the middle', 'Shot through the screen'],
     tokens: [
       { id: 'd1', kind: 'player', label: 'D1', x: 129, y: 71 },
       { id: 'f1', kind: 'player', label: 'F1', x: 177, y: 46.5 },
@@ -593,7 +593,7 @@ export const skillsDrills: Drill[] = [
       { id: 'l2', kind: 'carry', step: 1, actor: 'd1', pts: [[129, 71], [128, 62], [128, 52], [129, 44]] },
       { id: 'l3', kind: 'shot', step: 2, pts: [[129.4, 41.6], [188, 42.5]] },
     ],
-    tags: ['defense', 'mohawk', 'point shot', 'open hips'],
+    tags: ['defense', '10-and-2', 'point shot', 'open hips'],
     source: 'bank',
   },
   {

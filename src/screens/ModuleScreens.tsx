@@ -9,7 +9,7 @@ import { decodePayload } from '../store/share.ts';
 import type { Payload } from '../store/share.ts';
 import { Icon } from '../components/Icon.tsx';
 import { DrillBoard } from '../components/DrillBoard.tsx';
-import { Empty, fmtDate, toast } from '../components/ui.tsx';
+import { Empty, GoaliePick, StylePick, fmtDate, toast } from '../components/ui.tsx';
 import { today } from '../model/dates.ts';
 
 const SWATCHES = ['#1F4FD8', '#0E7C86', '#15803D', '#B91C1C', '#7C3AED', '#C2410C', '#111827', '#B45309'];
@@ -53,6 +53,11 @@ export function SettingsScreen() {
             {Array.from({ length: 24 }, (_, i) => i + 2).map((n) => <option key={n} value={n}>{n} skaters</option>)}
           </select>
           <span className="muted hint-inline">The drill library starts filtered to drills that work with this many, best fits first. New plans start with it too.</span>
+        </label>
+        <label>Goalies who usually come<GoaliePick value={s.goalies ?? 1} onChange={(goalies) => set({ goalies })} /></label>
+        <label>Kind of drills you like
+          <StylePick value={s.style ?? 'mix'} onChange={(style) => set({ style })} />
+          <span className="muted hint-inline">“Keep it simple” builds practices from drills you can explain in 30 seconds. “Push them” goes past the basics.</span>
         </label>
         <fieldset>
           <legend>Team color (your players on every diagram)</legend>

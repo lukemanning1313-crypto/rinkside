@@ -13,6 +13,7 @@ export type Category =
   | 'passing'
   | 'shooting'
   | 'transition'
+  | 'defending'
   | 'small-area'
   | 'systems'
   | 'goalie'
@@ -25,6 +26,7 @@ export const CATEGORIES: { id: Category; label: string; color: string }[] = [
   { id: 'passing', label: 'Passing', color: '#1F4FD8' },
   { id: 'shooting', label: 'Shooting', color: '#C2410C' },
   { id: 'transition', label: 'Transition', color: '#4338CA' },
+  { id: 'defending', label: 'Defending', color: '#4D7C0F' },
   { id: 'small-area', label: 'Small-area game', color: '#D7263D' },
   { id: 'systems', label: 'Systems', color: '#7A5AF8' },
   { id: 'goalie', label: 'Goalie', color: '#0E7490' },
@@ -32,6 +34,13 @@ export const CATEGORIES: { id: Category; label: string; color: string }[] = [
 ];
 
 export type Level = 'intro' | 'core' | 'advanced';
+export const LEVELS: { id: Level; label: string }[] = [
+  { id: 'intro', label: 'Simple' },
+  { id: 'core', label: 'Standard' },
+  { id: 'advanced', label: 'Advanced' },
+];
+/** How far past the basics this coach likes to go. */
+export type DrillStyle = 'simple' | 'mix' | 'advanced';
 
 /** full = whole sheet; half = x 100..200; zone = x 125..200 (attacking zone); neutral = x 75..125 */
 export type IceArea = 'full' | 'half' | 'zone' | 'neutral';
@@ -104,6 +113,10 @@ export interface Drill {
   /** Skaters needed to run it well (not counting goalies) */
   players: { min: number; max: number };
   goalies: number;
+  /** How to run it with no goalie. Missing on a drill that has goalies = don't run it without one. */
+  noGoalie?: string;
+  /** Where it shows up in a game: one plain line from a coach. */
+  why?: string;
   equipment: string[];
   coachingPoints: string[];
   progressions: string[];
@@ -140,6 +153,10 @@ export interface Plan {
   age: AgeGroup;
   ice: IceArea;
   players: number;
+  /** Goalies coming. Missing = the coach hasn't said. */
+  goalies?: number;
+  /** Simple, a mix, or beyond the basics. */
+  style?: DrillStyle;
   items: PlanItem[];
   notes?: string;
   seasonId?: string;
@@ -191,6 +208,8 @@ export interface Season {
   end: string;
   age: AgeGroup;
   players: number;
+  goalies?: number;
+  style?: DrillStyle;
   slots: SeasonSlot[];
   /** Dates with no practice (holidays, no ice). */
   skip: string[];
@@ -212,6 +231,9 @@ export interface Settings {
   defaultAge: AgeGroup;
   /** Usual number of skaters; drives the drill library's default filter and new plans. */
   groupSize?: number;
+  /** Goalies who usually come. Missing = not set yet. */
+  goalies?: number;
+  style?: DrillStyle;
   /** When the coach last saved a backup file. */
   lastBackup?: number;
   modules: { roster: boolean; season: boolean; notes: boolean; sharing: boolean };

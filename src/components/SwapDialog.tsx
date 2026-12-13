@@ -5,7 +5,7 @@ import { recentWeights } from '../model/planner.ts';
 import { useStore } from '../store/store.tsx';
 import { Icon } from './Icon.tsx';
 import { DrillSheet } from './DrillSheet.tsx';
-import { DrillThumb, Empty, HistoryLine, Modal, ageRange, catInfo } from './ui.tsx';
+import { DrillThumb, Empty, HistoryLine, Modal, ageRange, catInfo, groupLabel, levelLabel } from './ui.tsx';
 import { VIEWS } from '../model/rink.ts';
 
 // Trade one drill in a plan for another of the same kind that fits the group.
@@ -15,14 +15,14 @@ export function SwapDialog({ plan, item, onSwap, onBrowse, onClose }: { plan: Pl
   const [sheet, setSheet] = useState<number | null>(null);
   const current = store.drillById(item.drillId);
   const all = useMemo(
-    () => alternatives(store.drills, current, { age: plan.age, players: plan.players, ice: plan.ice, recent: recentWeights(store.data.plans, plan.date, plan.id), history: store.history, seed: plan.items.indexOf(item) + 11 }, plan.items.map((i) => i.drillId)),
+    () => alternatives(store.drills, current, { age: plan.age, players: plan.players, ice: plan.ice, goalies: plan.goalies, style: plan.style, recent: recentWeights(store.data.plans, plan.date, plan.id), history: store.history, seed: plan.items.indexOf(item) + 11 }, plan.items.map((i) => i.drillId)),
     [item.id],
   );
   const pages = Math.max(1, Math.ceil(all.length / 3));
   const show = all.slice((page % pages) * 3, (page % pages) * 3 + 3);
   return (
     <Modal title="Swap this drill" onClose={onClose}>
-      <p className="muted review-sub">Instead of <b>{current?.name ?? 'the missing drill'}</b>{current ? `: other ${catInfo(current.category).label.toLowerCase()} drills that fit ${plan.age} and ${plan.players} skaters.` : '.'}</p>
+      <p className="muted review-sub">Instead of <b>{current?.name ?? 'the missing drill'}</b>{current ? `: other ${catInfo(current.category).label.toLowerCase()} drills that fit ${plan.age} and ${groupLabel(plan.players, plan.goalies)}.` : '.'}</p>
       {all.length === 0 && <Empty title="Nothing else of that kind fits">Pick from the whole library instead.</Empty>}
       <div className="swap-list">
         {show.map((d) => (
@@ -32,7 +32,7 @@ export function SwapDialog({ plan, item, onSwap, onBrowse, onClose }: { plan: Pl
               <span className="swap-text">
                 <b>{d.name}</b>
                 <span className="swap-sum">{d.summary}</span>
-                <span className="swap-meta">{ageRange(d)} · {d.minutes} min · {VIEWS[d.ice].label}</span>
+                <span className="swap-meta">{levelLabel(d)} · {ageRange(d)} · {d.minutes} min · {VIEWS[d.ice].label}</span>
                 <HistoryLine r={store.history.get(d.id)} />
               </span>
             </button>
