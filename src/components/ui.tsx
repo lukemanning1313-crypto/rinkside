@@ -4,6 +4,7 @@ import type { Category, Drill } from '../model/types.ts';
 import { CATEGORIES } from '../model/types.ts';
 import { drillSvg, WHITEBOARD } from '../model/render.ts';
 import { VIEWS } from '../model/rink.ts';
+import type { DrillRecord } from '../model/history.ts';
 import { Icon } from './Icon.tsx';
 
 export const catInfo = (c: Category) => CATEGORIES.find((x) => x.id === c) ?? CATEGORIES[0];
@@ -41,6 +42,18 @@ export function DrillMeta({ d }: { d: Drill }) {
       <Tag>{VIEWS[d.ice].label}</Tag>
       <Tag>{d.players.min === d.players.max ? d.players.min : `${d.players.min}–${d.players.max}`} players</Tag>
     </div>
+  );
+}
+
+/** "You've run this 3 times, last Nov 12. Loved it twice." */
+export function HistoryLine({ r }: { r?: DrillRecord }) {
+  if (!r) return null;
+  const times = (n: number) => (n === 1 ? 'once' : n === 2 ? 'twice' : `${n} times`);
+  return (
+    <span className="history">
+      <Icon name={r.hits > r.flops ? 'star' : 'clock'} size={14} filled={r.hits > r.flops} />
+      Run {times(r.runs)}, last {fmtDate(r.last)}{r.hits ? `. Loved it ${times(r.hits)}` : ''}{r.flops ? `. Flopped ${times(r.flops)}` : ''}
+    </span>
   );
 }
 
@@ -127,17 +140,30 @@ export function fmtClock(sec: number): string {
   return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
 }
 
+/** 24-hour clock where the device uses one (most of Europe), AM/PM where it doesn't. */
+const H12 = (() => { try { return new Intl.DateTimeFormat(undefined, { hour: 'numeric' }).resolvedOptions().hour12 ?? true; } catch { return true; } })();
+
+/** A practice time for a heading or card: "5:00 PM" or "17:00". */
+export function fmtTime(hhmm: string): string {
+  const pm = Number(hhmm.split(':')[0]) % 24 >= 12;
+  return H12 ? `${addMinutes(hhmm, 0)} ${pm ? 'PM' : 'AM'}` : addMinutes(hhmm, 0);
+}
+
+/** Clock time some minutes after the start, without AM/PM (for lists inside one practice). */
 export function addMinutes(hhmm: string, mins: number): string {
   const [h, m] = hhmm.split(':').map(Number);
   const t = h * 60 + m + mins;
   const hh = Math.floor(t / 60) % 24;
   const mm = t % 60;
+  if (!H12) return `${String(hh).padStart(2, '0')}:${String(mm).padStart(2, '0')}`;
   const h12 = hh % 12 === 0 ? 12 : hh % 12;
   return `${h12}:${String(mm).padStart(2, '0')}`;
 }
 
 export function fmtDate(iso: string): string {
   const d = new Date(iso + 'T12:00:00');
+  // another season's date needs its year
+  if (Math.abs(d.getTime() - Date.now()) > 200 * 86400000) return d.toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' });
   return d.toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric' });
 }
 

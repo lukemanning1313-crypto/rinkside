@@ -118,6 +118,9 @@ export interface Drill {
   updatedAt?: number;
 }
 
+/** How a drill went, tapped in after practice. Feeds auto-build and the drill's history. */
+export type Rating = 'hit' | 'ok' | 'flop';
+
 export interface PlanItem {
   id: string;
   drillId: string;
@@ -125,6 +128,7 @@ export interface PlanItem {
   notes?: string;
   /** Extra drills run at the same time as stations. */
   stations?: string[];
+  rating?: Rating;
 }
 
 export interface Plan {
@@ -138,6 +142,13 @@ export interface Plan {
   players: number;
   items: PlanItem[];
   notes?: string;
+  seasonId?: string;
+  /** Set when the coach looks back on the practice. */
+  reviewedAt?: number;
+  /** "Remember for next time" */
+  review?: string;
+  /** Practice was called off; don't count it. */
+  cancelled?: boolean;
   updatedAt: number;
 }
 
@@ -165,11 +176,34 @@ export interface Attendance {
   present: string[];
 }
 
+/** One regular practice time, e.g. every Tuesday 17:00 for 60 minutes. */
+export interface SeasonSlot {
+  dow: number; // 0 = Sunday
+  start: string; // HH:MM
+  minutes: number;
+  ice: IceArea;
+}
+
+export interface Season {
+  id: string;
+  name: string;
+  start: string; // YYYY-MM-DD
+  end: string;
+  age: AgeGroup;
+  players: number;
+  slots: SeasonSlot[];
+  /** Dates with no practice (holidays, no ice). */
+  skip: string[];
+}
+
 export interface SeasonWeek {
   id: string;
+  seasonId?: string;
   weekOf: string; // YYYY-MM-DD (Monday)
   focus: string;
   skills: Category[];
+  /** What to watch for this week */
+  note?: string;
 }
 
 export interface Settings {
@@ -178,5 +212,7 @@ export interface Settings {
   defaultAge: AgeGroup;
   /** Usual number of skaters; drives the drill library's default filter and new plans. */
   groupSize?: number;
+  /** When the coach last saved a backup file. */
+  lastBackup?: number;
   modules: { roster: boolean; season: boolean; notes: boolean; sharing: boolean };
 }

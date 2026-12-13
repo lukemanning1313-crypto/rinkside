@@ -2,9 +2,11 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { set as idbSet } from 'idb-keyval';
 import { useStore, uid } from '../store/store.tsx';
 import { go } from '../store/router.ts';
+import { today } from '../model/dates.ts';
 import { Icon } from '../components/Icon.tsx';
 import { DrillBoard } from '../components/DrillBoard.tsx';
 import { addMinutes, catInfo, fmtClock, toast } from '../components/ui.tsx';
+import { ReviewDialog } from '../components/ReviewDialog.tsx';
 
 // Bench mode: one drill at a time, a big clock, rep tally, voice notes. Built to read at arm's length with gloves on.
 export function RunScreen({ id }: { id: string }) {
@@ -17,6 +19,7 @@ export function RunScreen({ id }: { id: string }) {
   const [reps, setReps] = useState<Record<string, number[]>>({});
   const [recording, setRecording] = useState(false);
   const [noteText, setNoteText] = useState('');
+  const [finished, setFinished] = useState(false);
   const recRef = useRef<MediaRecorder | null>(null);
   const chunks = useRef<Blob[]>([]);
   const beeped = useRef(false);
@@ -199,10 +202,11 @@ export function RunScreen({ id }: { id: string }) {
         <button className="btn btn-outline-dark" onClick={() => goTo(idx - 1)} disabled={idx === 0} aria-label="Previous drill"><Icon name="left" /></button>
         <button className="btn btn-run" onClick={toggle}>{running ? 'Pause clock' : remaining <= 0 ? 'Time!' : 'Start clock'}</button>
         <button className="btn btn-outline-dark" onClick={addMin}>+1 min</button>
-        <button className="btn btn-dark btn-next" onClick={() => (idx < plan.items.length - 1 ? goTo(idx + 1) : go(`plan/${plan.id}`))}>
+        <button className="btn btn-dark btn-next" onClick={() => (idx < plan.items.length - 1 ? goTo(idx + 1) : plan.date > today() ? go(`plan/${plan.id}`) : setFinished(true))}>
           {idx < plan.items.length - 1 ? 'Next drill' : 'Finish'}<Icon name="right" />
         </button>
       </footer>
+      {finished && <ReviewDialog plan={plan} onClose={() => go('plans')} />}
     </div>
   );
 }

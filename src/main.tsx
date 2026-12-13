@@ -21,3 +21,6 @@ createRoot(document.getElementById('root')!).render(
 if ('serviceWorker' in navigator && !['localhost', '127.0.0.1'].includes(location.hostname)) {
   navigator.serviceWorker.register('./sw.js').catch(() => {});
 }
+
+// Ask the browser to keep the coach's seasons instead of clearing them when storage runs low.
+void navigator.storage?.persist?.().catch(() => false);

@@ -2,9 +2,10 @@ import { useStore } from '../store/store.tsx';
 import { go } from '../store/router.ts';
 import { drillSvg, WHITEBOARD } from '../model/render.ts';
 import { Icon } from '../components/Icon.tsx';
-import { addMinutes, ageRange, catInfo, fmtDate } from '../components/ui.tsx';
+import { addMinutes, fmtTime, ageRange, catInfo, fmtDate } from '../components/ui.tsx';
 import { planMinutes } from './PlansScreen.tsx';
 import { VIEWS } from '../model/rink.ts';
+import { gearFor } from '../model/gear.ts';
 
 // One printable practice sheet: the plan at a glance, then each drill with its diagram and cues.
 export function PrintScreen({ id }: { id: string }) {
@@ -14,6 +15,7 @@ export function PrintScreen({ id }: { id: string }) {
   if (!plan) return <div className="page"><p>Plan not found.</p></div>;
   const accent = store.data.settings.accent;
   const theme = { ...WHITEBOARD, team: accent, pass: accent };
+  const gear = gearFor(plan.items.flatMap((i) => [i.drillId, ...(i.stations ?? [])]).map((x) => store.drillById(x)).filter((d) => !!d));
   let clock = 0;
   return (
     <div className="print-page">
@@ -46,6 +48,7 @@ export function PrintScreen({ id }: { id: string }) {
           })}
         </tbody>
       </table>
+      {gear.length > 0 && <p className="gear"><b>Bring:</b> {gear.join(' · ')}</p>}
       {plan.notes && <p className="print-notes"><b>Notes:</b> {plan.notes}</p>}
       <div className="print-drills">
         {plan.items.flatMap((it, n) => [it.drillId, ...(it.stations ?? [])].map((did, k) => {

@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import type { AgeGroup, Category, Drill, IceArea } from '../model/types.ts';
 import { AGE_GROUPS, CATEGORIES } from '../model/types.ts';
 import { VIEWS } from '../model/rink.ts';
+import type { History } from '../model/history.ts';
 import { useStore, isBank } from '../store/store.tsx';
 import { go } from '../store/router.ts';
 import { Icon } from '../components/Icon.tsx';
@@ -15,12 +16,12 @@ export interface Filters {
   age: AgeGroup | 'all';
   ice: IceArea | 'all';
   players: number;
-  only: 'all' | 'favorites' | 'mine';
+  only: 'all' | 'favorites' | 'mine' | 'loved' | 'new';
 }
 
 export const NO_FILTERS: Filters = { q: '', cat: 'all', age: 'all', ice: 'all', players: 0, only: 'all' };
 
-export function filterDrills(drills: Drill[], f: Filters, favorites: string[]): Drill[] {
+export function filterDrills(drills: Drill[], f: Filters, favorites: string[], history: History): Drill[] {
   const q = f.q.trim().toLowerCase();
   return drills.filter((d) => {
     if (f.cat !== 'all' && d.category !== f.cat) return false;
@@ -29,6 +30,8 @@ export function filterDrills(drills: Drill[], f: Filters, favorites: string[]): 
     if (f.players && (d.players.min > f.players || d.players.max < f.players)) return false;
     if (f.only === 'favorites' && !favorites.includes(d.id)) return false;
     if (f.only === 'mine' && isBank(d)) return false;
+    if (f.only === 'loved' && !(history.get(d.id)?.hits)) return false;
+    if (f.only === 'new' && history.has(d.id)) return false;
     if (q && !(d.name + ' ' + d.summary + ' ' + d.tags.join(' ')).toLowerCase().includes(q)) return false;
     return true;
   });
@@ -55,7 +58,7 @@ export function DrillBrowser({ onPick, initial, pickLabel, persist }: { onPick?:
   const [sheet, setSheet] = useState<number | null>(null);
   useEffect(() => { if (persist) sessionStorage.setItem(FILTER_KEY, JSON.stringify(f)); }, [f, persist]);
   const active = (f.age !== 'all' ? 1 : 0) + (f.ice !== 'all' ? 1 : 0) + (f.players ? 1 : 0) + (f.only !== 'all' ? 1 : 0);
-  const list = useMemo(() => sortForGroup(filterDrills(store.drills, f, store.data.favorites), f.players), [store.drills, f, store.data.favorites]);
+  const list = useMemo(() => sortForGroup(filterDrills(store.drills, f, store.data.favorites, store.history), f.players), [store.drills, f, store.data.favorites, store.history]);
   const set = <K extends keyof Filters>(k: K, v: Filters[K]) => setF((x) => ({ ...x, [k]: v }));
   const accent = store.data.settings.accent;
   return (
@@ -85,6 +88,8 @@ export function DrillBrowser({ onPick, initial, pickLabel, persist }: { onPick?:
           <option value="all">All drills</option>
           <option value="favorites">Favorites</option>
           <option value="mine">My drills</option>
+          <option value="loved">Drills they loved</option>
+          <option value="new">Not run yet</option>
         </select>
         {active > 0 && <button className="btn btn-ghost btn-sm clear-filters" onClick={() => setF((x) => ({ ...NO_FILTERS, q: x.q, cat: x.cat }))}>Clear</button>}
         </div>

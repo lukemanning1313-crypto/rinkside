@@ -1,5 +1,7 @@
 import type { AgeGroup, Category, Drill, IceArea, Plan, PlanItem } from './types.ts';
 import { AGE_GROUPS } from './types.ts';
+import type { History } from './history.ts';
+import { ratingWeight } from './history.ts';
 
 // Builds a practice from the drill bank with plain rules: no AI, no network.
 // Shape: warm-up → skating → skill blocks (weighted to the focus) → compete game → (systems for older groups) → cool-down.
@@ -10,7 +12,10 @@ export interface BuildInput {
   players: number;
   ice: IceArea;
   focus: Category[];
-  recent: string[]; // drill ids used in recent plans, to keep things fresh
+  /** Drill id → how much to hold it back (0..1) because it was just used. */
+  recent: Record<string, number>;
+  /** What this coach has run before: loved drills come back more, flops fade out. */
+  history?: History;
   seed?: number;
 }
 
@@ -27,6 +32,26 @@ function rng(seed: number) {
     s ^= s << 13; s ^= s >>> 17; s ^= s << 5;
     return ((s >>> 0) % 100000) / 100000;
   };
+}
+
+/** How well a drill suits this group right now. Higher = better. */
+function suit(d: Drill, inp: Pick<BuildInput, 'age' | 'players' | 'recent' | 'history'>): number {
+  // prefer drills built for this group size over ones that merely tolerate it
+  const size = (d.tags.includes(`${inp.players} skaters`) ? 2.2 : 1) / (1 + Math.max(0, inp.players - d.players.min) / 4 + Math.max(0, d.players.max - inp.players) / 16);
+  return (inp.recent[d.id] ?? 1) * (d.ages.includes(inp.age) ? 1.6 : 1) * size * ratingWeight(inp.history?.get(d.id));
+}
+
+/** Other drills that could take this one's place: same kind, fits the group, best first. */
+export function alternatives(bank: Drill[], current: Drill | undefined, inp: Omit<BuildInput, 'minutes' | 'focus'>, exclude: string[]): Drill[] {
+  const ageIdx = AGE_GROUPS.indexOf(inp.age);
+  const rand = rng(inp.seed ?? Date.now());
+  const fits = (d: Drill, slack: number, strict: boolean) =>
+    (!current || d.category === current.category) && d.id !== current?.id && !exclude.includes(d.id) &&
+    d.ages.some((a) => Math.abs(AGE_GROUPS.indexOf(a) - ageIdx) <= slack) &&
+    (!strict || (ICE_FITS[inp.ice].includes(d.ice) && d.players.min <= inp.players && d.players.max >= inp.players));
+  const strict = bank.filter((d) => fits(d, 0, true));
+  const list = strict.length >= 3 ? strict : [...strict, ...bank.filter((d) => !strict.includes(d) && fits(d, 1, true))];
+  return list.map((d) => ({ d, w: suit(d, inp) * (0.8 + 0.4 * rand()) })).sort((a, b) => b.w - a.w).map((x) => x.d);
 }
 
 interface Block { cats: Category[]; share: number; focusable: boolean }
@@ -73,9 +98,7 @@ export function buildPractice(bank: Drill[], inp: BuildInput, uid: () => string)
         return okAge && okIce && okSize;
       });
       if (!cands.length) return undefined;
-      // prefer drills built for this group size over ones that merely tolerate it
-      const fit = (d: Drill) => (d.tags.includes(`${inp.players} skaters`) ? 2.2 : 1) / (1 + Math.max(0, inp.players - d.players.min) / 4 + Math.max(0, d.players.max - inp.players) / 16);
-      const w = cands.map((d) => (inp.recent.includes(d.id) ? 0.3 : 1) * (d.ages.includes(inp.age) ? 1.6 : 1) * fit(d) * (0.5 + rand()));
+      const w = cands.map((d) => suit(d, inp) * (0.5 + rand()));
       let best = 0;
       w.forEach((x, i) => { if (x > w[best]) best = i; });
       return cands[best];

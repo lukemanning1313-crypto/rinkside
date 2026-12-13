@@ -1,7 +1,9 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import type { ReactNode } from 'react';
 import { get, set } from 'idb-keyval';
-import type { Attendance, Drill, Plan, Player, PracticeNote, SeasonWeek, Settings } from '../model/types.ts';
+import type { Attendance, Drill, Plan, Player, PracticeNote, Season, SeasonWeek, Settings } from '../model/types.ts';
+import { buildHistory } from '../model/history.ts';
+import type { History } from '../model/history.ts';
 import { drillBank } from '../data/drills/index.ts';
 
 // Everything lives on this device (IndexedDB). No account, no server. Shaped so a cloud store can replace it later.
@@ -13,7 +15,9 @@ export interface Data {
   players: Player[];
   notes: PracticeNote[];
   attendance: Attendance[];
+  /** Weekly themes */
   season: SeasonWeek[];
+  seasons: Season[];
   settings: Settings;
 }
 
@@ -32,8 +36,14 @@ const EMPTY: Data = {
   notes: [],
   attendance: [],
   season: [],
+  seasons: [],
   settings: DEFAULT_SETTINGS,
 };
+
+/** Fills in anything an older save or backup doesn't have yet. */
+export function normalize(saved: Partial<Data>): Data {
+  return { ...EMPTY, ...saved, settings: { ...DEFAULT_SETTINGS, ...saved.settings, modules: { ...DEFAULT_SETTINGS.modules, ...saved.settings?.modules } } };
+}
 
 const KEY = 'rinkside:data:v1';
 
@@ -42,6 +52,8 @@ interface Store {
   data: Data;
   drills: Drill[];
   drillById: (id: string) => Drill | undefined;
+  /** Every drill this coach has run, how often and how it went. */
+  history: History;
   update: (fn: (d: Data) => Data) => void;
   saveDrill: (d: Drill) => void;
   deleteDrill: (id: string) => void;
@@ -60,7 +72,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     get(KEY)
       .then((saved: Partial<Data> | undefined) => {
-        if (saved) setData({ ...EMPTY, ...saved, settings: { ...DEFAULT_SETTINGS, ...saved.settings, modules: { ...DEFAULT_SETTINGS.modules, ...saved.settings?.modules } } });
+        if (saved) setData(normalize(saved));
       })
       .finally(() => setReady(true));
   }, []);
@@ -84,10 +96,13 @@ export function StoreProvider({ children }: { children: ReactNode }) {
 
   const byId = useMemo(() => new Map(drills.map((d) => [d.id, d])), [drills]);
 
+  const history = useMemo(() => buildHistory(data.plans), [data.plans]);
+
   const store: Store = {
     ready,
     data,
     drills,
+    history,
     drillById: (id) => byId.get(id),
     update,
     saveDrill: (d) =>

@@ -3,7 +3,7 @@ import type { Drill } from '../model/types.ts';
 import { DrillBoard } from './DrillBoard.tsx';
 import { Icon } from './Icon.tsx';
 import { ShareDialog } from './ShareDialog.tsx';
-import { toast } from './ui.tsx';
+import { HistoryLine, toast } from './ui.tsx';
 import { isBank, useStore } from '../store/store.tsx';
 import { go } from '../store/router.ts';
 import { shareLink } from '../store/share.ts';
@@ -99,6 +99,7 @@ export function DrillSheet({ list, index, onIndex, onClose, onPick, pickLabel }:
             {!onPick && <button className="btn btn-ghost" onClick={edit}><Icon name="edit" /><span className="hide-sm">{isBank(d) ? 'Copy & edit' : 'Edit'}</span></button>}
             {!onPick && store.data.settings.modules.sharing && <button className="btn btn-ghost" onClick={async () => setShare(await shareLink({ kind: 'drill', drill: d }))} aria-label="Share"><Icon name="share" /></button>}
           </div>
+          <HistoryLine r={store.history.get(d.id)} />
           <DrillDetails d={d} />
         </div>
       </div>

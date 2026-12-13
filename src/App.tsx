@@ -9,7 +9,8 @@ import { DrillsScreen } from './screens/DrillsScreen.tsx';
 import { DrillScreen } from './screens/DrillScreen.tsx';
 import { RunScreen } from './screens/RunScreen.tsx';
 import { PrintScreen } from './screens/PrintScreen.tsx';
-import { ImportScreen, NotesScreen, RosterScreen, SeasonScreen, SettingsScreen } from './screens/ModuleScreens.tsx';
+import { ImportScreen, NotesScreen, RosterScreen, SettingsScreen } from './screens/ModuleScreens.tsx';
+import { SeasonScreen } from './screens/SeasonScreen.tsx';
 
 function tabOf(r: Route): string {
   if (r.name === 'plans' || r.name === 'plan') return 'plans';
@@ -22,10 +23,10 @@ export function App() {
   const { data, ready } = useStore();
   const m = data.settings.modules;
   const tabs = [
-    { id: 'plans', label: 'Plans', icon: 'list' },
+    { id: 'plans', label: 'Practices', icon: 'list' },
+    { id: 'season', label: 'Season', icon: 'calendar' },
     { id: 'drills', label: 'Drills', icon: 'rink' },
     ...(m.roster ? [{ id: 'roster', label: 'Roster', icon: 'users' }] : []),
-    ...(m.season ? [{ id: 'season', label: 'Season', icon: 'calendar' }] : []),
     ...(m.notes ? [{ id: 'notes', label: 'Notes', icon: 'notes' }] : []),
     { id: 'settings', label: 'Settings', icon: 'settings' },
   ];

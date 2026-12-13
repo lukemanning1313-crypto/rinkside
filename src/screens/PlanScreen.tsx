@@ -7,20 +7,30 @@ import { shareLink } from '../store/share.ts';
 import { Icon } from '../components/Icon.tsx';
 import { DrillBoard } from '../components/DrillBoard.tsx';
 import { ShareDialog } from '../components/ShareDialog.tsx';
-import { CatTag, DrillThumb, Empty, Modal, Stepper, addMinutes, catInfo, fmtDate, toast } from '../components/ui.tsx';
+import { CatTag, DrillThumb, Empty, HistoryLine, Modal, Stepper, addMinutes, fmtTime, catInfo, fmtDate, toast } from '../components/ui.tsx';
 import { DrillBrowser } from './DrillsScreen.tsx';
 import { DrillDetails } from './DrillScreen.tsx';
 import { BuildDialog, planMinutes } from './PlansScreen.tsx';
+import { SwapDialog } from '../components/SwapDialog.tsx';
+import { ReviewDialog } from '../components/ReviewDialog.tsx';
+import { DrillSheet } from '../components/DrillSheet.tsx';
+import { addDays, today } from '../model/dates.ts';
+import { copyPlan } from '../model/planner.ts';
+import { openSlots, seasonOn } from '../model/season.ts';
+import { gearFor } from '../model/gear.ts';
 
 export function PlanScreen({ id }: { id: string }) {
   const store = useStore();
   const { data } = store;
   const plan = data.plans.find((p) => p.id === id);
-  const [picker, setPicker] = useState<{ stationFor?: string } | null>(null);
+  const [picker, setPicker] = useState<{ stationFor?: string; replace?: string } | null>(null);
   const [selected, setSelected] = useState<string | null>(null);
   const [share, setShare] = useState<string | null>(null);
   const [rebuild, setRebuild] = useState(false);
   const [metaOpen, setMetaOpen] = useState(false);
+  const [swapId, setSwapId] = useState<string | null>(null);
+  const [review, setReview] = useState(false);
+  const [sheet, setSheet] = useState<number | null>(null);
 
   useEffect(() => {
     if (plan && !selected && plan.items[0]) setSelected(plan.items[0].id);
@@ -44,6 +54,24 @@ export function PlanScreen({ id }: { id: string }) {
   const selDrill = sel ? store.drillById(sel.drillId) : undefined;
   let clock = 0;
 
+  const planDrills = plan.items.map((i) => store.drillById(i.drillId)).filter((d) => !!d);
+  const gear = gearFor(plan.items.flatMap((i) => [i.drillId, ...(i.stations ?? [])]).map((x) => store.drillById(x)).filter((d) => !!d));
+  const swapItem = plan.items.find((i) => i.id === swapId);
+  const swapTo = (iid: string, d: { id: string; name: string }) => {
+    updItem(iid, { drillId: d.id, rating: undefined });
+    toast(`Swapped in ${d.name}`);
+    setSwapId(null);
+  };
+  const past = plan.date < today() || !!plan.reviewedAt;
+  const useAgain = () => {
+    const season = seasonOn(data.seasons, today());
+    const slot = season && openSlots(season, data.plans, today(), addDays(today(), 60))[0];
+    const c = copyPlan(plan, { date: slot?.date ?? today(1), start: slot?.slot.start, seasonId: slot ? season.id : undefined }, uid);
+    store.savePlan(c);
+    toast(`Copied to ${fmtDate(c.date)}`);
+    go(`plan/${c.id}`);
+  };
+
   const doShare = async () => {
     const custom = plan.items.flatMap((i) => [i.drillId, ...(i.stations ?? [])]).map((x) => store.drillById(x)).filter((d) => d && !isBank(d)) as NonNullable<ReturnType<typeof store.drillById>>[];
     setShare(await shareLink({ kind: 'plan', plan, drills: custom }));
@@ -65,12 +93,15 @@ export function PlanScreen({ id }: { id: string }) {
         <div className="head-actions">
           {data.settings.modules.sharing && <button className="btn btn-ghost" onClick={doShare}><Icon name="qr" /><span className="hide-sm">Send to iPad</span></button>}
           <button className="btn btn-ghost" onClick={() => go(`print/${plan.id}`)}><Icon name="print" /><span className="hide-sm">Print</span></button>
-          <button className="btn btn-dark" onClick={() => go(`run/${plan.id}`)} disabled={!plan.items.length}><Icon name="whistle" />Run practice</button>
+          <button className="btn btn-ghost" onClick={useAgain} disabled={!plan.items.length}><Icon name="copy" /><span className={past ? '' : 'hide-sm'}>Use again</span></button>
+          {past
+            ? <button className="btn btn-dark" onClick={() => setReview(true)} disabled={!plan.items.length}><Icon name="star" />{plan.reviewedAt ? 'Change review' : 'How did it go?'}</button>
+            : <button className="btn btn-dark" onClick={() => go(`run/${plan.id}`)} disabled={!plan.items.length}><Icon name="whistle" />Run practice</button>}
         </div>
       </div>
 
       <button className="plan-meta-summary card" onClick={() => setMetaOpen(!metaOpen)} aria-expanded={metaOpen}>
-        <span><b>{fmtDate(plan.date)} · {addMinutes(plan.start, 0)}</b> · {plan.age} · {plan.players} skaters · {plan.ice === 'full' ? 'Full' : plan.ice === 'half' ? 'Half' : 'One zone'} ice{plan.focus ? ` · ${plan.focus}` : ''}</span>
+        <span><b>{fmtDate(plan.date)} · {fmtTime(plan.start)}</b> · {plan.age} · {plan.players} skaters · {plan.ice === 'full' ? 'Full' : plan.ice === 'half' ? 'Half' : 'One zone'} ice{plan.focus ? ` · ${plan.focus}` : ''}</span>
         <Icon name={metaOpen ? 'up' : 'edit'} size={18} />
       </button>
       <div className={'plan-meta card' + (metaOpen ? ' open' : '')}>
@@ -81,6 +112,8 @@ export function PlanScreen({ id }: { id: string }) {
         <label>Ice<select value={plan.ice} onChange={(e) => save({ ice: e.target.value as IceArea })}><option value="full">Full</option><option value="half">Half</option><option value="zone">One zone</option></select></label>
         <label className="grow">Focus<input value={plan.focus} placeholder="e.g. Puck protection, shooting in stride" onChange={(e) => save({ focus: e.target.value })} /></label>
       </div>
+
+      {plan.review && <p className="remember"><Icon name="notes" size={18} /><span><b>You said:</b> {plan.review}</span></p>}
 
       <div className="plan-layout">
         <section className="card plan-items">
@@ -106,18 +139,19 @@ export function PlanScreen({ id }: { id: string }) {
               const isSel = it.id === selected;
               return (
                 <li key={it.id} className={'item' + (isSel ? ' on' : '')}>
-                  <button className="item-main" onClick={() => setSelected(it.id)}>
+                  <button className="item-main" onClick={() => { setSelected(it.id); if (d && window.matchMedia('(max-width: 1000px)').matches) setSheet(planDrills.indexOf(d)); }}>
                     <span className="item-time">{addMinutes(plan.start, startAt)}</span>
                     <span className="item-bar" style={{ background: d ? catInfo(d.category).color : '#ccc' }} />
                     {d && <DrillThumb drill={d} accent={data.settings.accent} />}
                     <span className="item-text">
                       <b>{d?.name ?? 'Missing drill'}</b>
-                      <span className="muted">{d && <CatTag c={d.category} />}{(it.stations?.length ?? 0) > 0 && ` + ${it.stations!.length} station${it.stations!.length > 1 ? 's' : ''}`}</span>
+                      <span className="muted">{d && <CatTag c={d.category} />}{(it.stations?.length ?? 0) > 0 && ` + ${it.stations!.length} station${it.stations!.length > 1 ? 's' : ''}`}{it.rating === 'hit' ? ' Loved it' : it.rating === 'flop' ? ' Flopped' : ''}</span>
                     </span>
                   </button>
                   <div className="item-controls">
                     <Stepper value={it.minutes} min={1} max={45} suffix="′" onChange={(v) => updItem(it.id, { minutes: v })} />
                     <div className="item-move">
+                      <button className="btn btn-ghost btn-sm swap-btn" onClick={() => { setSelected(it.id); setSwapId(it.id); }} aria-label={`Swap ${d?.name ?? 'this drill'} for another`}><Icon name="swap" size={18} />Swap</button>
                       <button className="btn btn-ghost btn-icon" onClick={() => move(idx, -1)} disabled={idx === 0} aria-label="Move up"><Icon name="up" size={18} /></button>
                       <button className="btn btn-ghost btn-icon" onClick={() => move(idx, 1)} disabled={idx === plan.items.length - 1} aria-label="Move down"><Icon name="down" size={18} /></button>
                       <button className="btn btn-ghost btn-icon" onClick={() => { setItems(plan.items.filter((x) => x.id !== it.id)); if (isSel) setSelected(null); }} aria-label="Remove from plan"><Icon name="trash" size={18} /></button>
@@ -134,7 +168,7 @@ export function PlanScreen({ id }: { id: string }) {
                           </div>
                         );
                       })}
-                      <button className="btn btn-ghost btn-sm" onClick={() => setPicker({ stationFor: it.id })}><Icon name="plus" size={16} />Run another drill at the same time (stations)</button>
+                      <button className="btn btn-ghost btn-sm" onClick={() => setPicker({ stationFor: it.id })}><Icon name="plus" size={16} />Run a second drill alongside this one</button>
                       <textarea rows={2} placeholder="Notes for this block (groups, who's where, reminders)" value={it.notes ?? ''} onChange={(e) => updItem(it.id, { notes: e.target.value })} />
                     </div>
                   )}
@@ -143,6 +177,7 @@ export function PlanScreen({ id }: { id: string }) {
             })}
           </ol>
           <button className="btn btn-add" onClick={() => setPicker({})}><Icon name="plus" />Add drill</button>
+          {gear.length > 0 && <p className="gear"><b>Bring:</b> {gear.join(' · ')}</p>}
           <label className="plan-notes">Practice notes<textarea rows={3} value={plan.notes ?? ''} onChange={(e) => save({ notes: e.target.value })} placeholder="Anything for the staff: lines, who's out, what to watch for." /></label>
         </section>
 
@@ -154,6 +189,7 @@ export function PlanScreen({ id }: { id: string }) {
                 <button className="btn btn-ghost btn-sm" onClick={() => go(`drill/${selDrill.id}`)}>Open<Icon name="right" size={16} /></button>
               </div>
               <DrillBoard drill={selDrill} accent={data.settings.accent} />
+              <HistoryLine r={store.history.get(selDrill.id)} />
               <DrillDetails d={selDrill} />
             </div>
           ) : (
@@ -174,22 +210,26 @@ export function PlanScreen({ id }: { id: string }) {
       </div>
 
       {picker && (
-        <Modal title={picker.stationFor ? 'Pick a station drill' : 'Add a drill'} onClose={() => setPicker(null)} wide>
+        <Modal title={picker.stationFor ? 'Pick a station drill' : picker.replace ? 'Swap in a drill' : 'Add a drill'} onClose={() => setPicker(null)} wide>
           <DrillBrowser
-            initial={{ age: plan.age }}
+            initial={{ age: plan.age, players: plan.players }}
             onPick={(d) => {
-              if (picker.stationFor) updItem(picker.stationFor, { stations: [...(plan.items.find((i) => i.id === picker.stationFor)?.stations ?? []), d.id] });
+              if (picker.replace) swapTo(picker.replace, d);
+              else if (picker.stationFor) updItem(picker.stationFor, { stations: [...(plan.items.find((i) => i.id === picker.stationFor)?.stations ?? []), d.id] });
               else {
                 const it = { id: uid('i'), drillId: d.id, minutes: d.minutes };
                 setItems([...plan.items, it]);
                 setSelected(it.id);
               }
-              toast(`Added ${d.name}`);
+              if (!picker.replace) toast(`Added ${d.name}`);
               setPicker(null);
             }}
           />
         </Modal>
       )}
+      {swapItem && <SwapDialog plan={plan} item={swapItem} onSwap={(d) => swapTo(swapItem.id, d)} onBrowse={() => { setPicker({ replace: swapItem.id }); setSwapId(null); }} onClose={() => setSwapId(null)} />}
+      {review && <ReviewDialog plan={plan} onClose={() => setReview(false)} />}
+      {sheet !== null && planDrills[sheet] && <DrillSheet list={planDrills} index={sheet} onIndex={setSheet} onClose={() => setSheet(null)} />}
       {rebuild && <BuildDialog replacePlan={plan} onClose={() => setRebuild(false)} />}
       {share && <ShareDialog url={share} title="Send this plan" onClose={() => setShare(null)} />}
     </div>
