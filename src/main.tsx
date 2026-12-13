@@ -7,14 +7,17 @@ import '@fontsource/barlow/700.css';
 import '@fontsource/barlow-condensed/600.css';
 import '@fontsource/barlow-condensed/700.css';
 import './styles.css';
+import { Crash } from './components/Crash.tsx';
 import { StoreProvider } from './store/store.tsx';
 import { App } from './App.tsx';
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
+    <Crash>
     <StoreProvider>
       <App />
     </StoreProvider>
+    </Crash>
   </StrictMode>,
 );
 

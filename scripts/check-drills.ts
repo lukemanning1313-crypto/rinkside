@@ -30,6 +30,7 @@ function check(d: Drill): string[] {
   if (d.players.min < 8 ? drawn > Math.max(4, d.players.min) : skating > d.players.min) e.push(`players.min is ${d.players.min} but ${drawn} skaters are drawn (${skating} skating)`);
   if (d.coachingPoints.length < 2 || d.coachingPoints.length > 5) e.push('2..5 coaching points');
   if (!d.steps.length) e.push('needs at least one step label');
+  if (d.objects.some((o) => o.kind === 'puck' || o.kind === 'pucks') && !d.equipment.some((x) => /puck/i.test(x))) e.push('draws pucks but does not list them');
   if (d.category === 'small-area' && !d.game) e.push('small-area games need game rules');
   if (d.category === 'small-area' && d.game && !d.game.twist) e.push('small-area games need a twist');
   if (d.game?.twist && d.game.twist.length > 220) e.push('twist over 220 chars');
@@ -63,7 +64,37 @@ function check(d: Drill): string[] {
   const tl = buildTimeline(d);
   e.push(...tl.issues);
   if (tl.total > 40) e.push(`animation runs ${tl.total.toFixed(0)}s; keep it under 40s`);
+  e.push(...offside(d, tl));
   return e;
+}
+
+/** A hockey person sees an offside before anything else on the page: nobody from the puck's team may beat it over the line. */
+function offside(d: Drill, tl: ReturnType<typeof buildTimeline>): string[] {
+  const out: string[] = [];
+  const kind = new Map(d.tokens.map((t) => [t.id, t.kind]));
+  // one puck up the ice only: with several lines going at once, the group ahead is just finishing
+  const ids = d.objects.filter((o) => o.kind === 'puck').map((o) => o.id);
+  if (ids.length !== 1) return out;
+  const left = d.tokens.some((t) => t.kind === 'goalie') && d.tokens.every((t) => t.kind !== 'goalie' || t.x < 100);
+  const holder = (id: string, t: number) => {
+    const f = tl.frameAt(t); const p = f.pucks[id]; if (!p) return undefined;
+    return Object.entries(f.tokens).map(([k, q]) => ({ k, d: Math.hypot(q[0] - p[0], q[1] - p[1]) })).sort((a, b) => a.d - b.d)[0];
+  };
+  for (const id of ids) {
+    let last: string | undefined;
+    for (let t = 0.1; t <= tl.total; t += 0.1) {
+      const a = tl.frameAt(t - 0.1), b = tl.frameAt(t); const p = a.pucks[id], q = b.pucks[id];
+      const h = holder(id, t - 0.1); if (h && h.d < 4) last = h.k;
+      if (!p || !q || !last) continue;
+      for (const [line, dir] of [left ? [75, -1] : [125, 1]]) {
+        if (!((p[0] - line) * dir <= 0 && (q[0] - line) * dir > 0)) continue;
+        const team = kind.get(last);
+        if (team !== 'player' && team !== 'opponent') continue;
+        for (const [k, z] of Object.entries(b.tokens)) if (k !== last && kind.get(k) === team && (z[0] - line) * dir > 2.5) out.push(`offside at ${t.toFixed(1)}s: ${d.tokens.find((x) => x.id === k)!.label} is ${((z[0] - line) * dir).toFixed(0)} ft over the line before the puck`);
+      }
+    }
+  }
+  return out;
 }
 
 for (const d of drillBank) {

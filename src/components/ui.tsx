@@ -1,8 +1,11 @@
+import { Photo, photoOnly } from './DrillPhoto.tsx';
+import { ageName } from '../model/region.ts';
 import { useEffect, useMemo, useState } from 'react';
 import type { ReactNode } from 'react';
-import type { Category, Drill, DrillStyle } from '../model/types.ts';
+import type { Category, Drill, DrillStyle, IceArea, PlanDay, PlanFormat } from '../model/types.ts';
+import { groupsLabel, stationCount } from '../model/stations.ts';
 import { CATEGORIES, LEVELS } from '../model/types.ts';
-import { drillSvg, WHITEBOARD } from '../model/render.ts';
+import { drillSvg, teamTheme } from '../model/render.ts';
 import { VIEWS } from '../model/rink.ts';
 import type { DrillRecord } from '../model/history.ts';
 import { Icon } from './Icon.tsx';
@@ -24,8 +27,8 @@ export function Tag({ children }: { children: ReactNode }) {
 
 export function ageRange(d: Drill): string {
   if (d.ages.length === 7) return 'All ages';
-  if (d.ages.length === 1) return d.ages[0];
-  return `${d.ages[0]}–${d.ages[d.ages.length - 1]}`;
+  if (d.ages.length === 1) return ageName(d.ages[0]);
+  return `${ageName(d.ages[0])}–${ageName(d.ages[d.ages.length - 1])}`;
 }
 
 export const levelLabel = (d: Drill) => LEVELS.find((l) => l.id === d.level)?.label ?? '';
@@ -43,8 +46,40 @@ export function StylePick({ value, onChange }: { value: DrillStyle; onChange: (s
   return <Segmented<DrillStyle> label="Kind of drills" value={value} onChange={onChange} options={[{ id: 'simple', label: 'Keep it simple' }, { id: 'mix', label: 'A mix' }, { id: 'advanced', label: 'Push them' }]} />;
 }
 
+/** One group, or small groups rotating. Says what that means for this many kids. */
+const DAYS: { id: PlanDay | 'regular'; label: string; hint: string }[] = [
+  { id: 'regular', label: 'Regular', hint: 'Warm-up, skating, skills, games.' },
+  { id: 'pregame', label: 'Day before a game', hint: 'Quick and crisp. Touches, shots and a short game. No battles, fresh legs.' },
+  { id: 'games', label: 'All games', hint: 'Warm up, then small-area games until the buzzer. Good after a hard week.' },
+  { id: 'hard', label: 'Battle day', hint: 'Legs, 1-on-1s and games with a winner.' },
+];
+
+/** What kind of practice the day calls for. */
+export function DayPick({ value, onChange }: { value?: PlanDay; onChange: (d?: PlanDay) => void }) {
+  const cur = DAYS.find((d) => d.id === (value ?? 'regular'))!;
+  return (
+    <>
+      <div className="chips">
+        {DAYS.map((d) => <button key={d.id} type="button" className={'chip' + (d === cur ? ' on' : '')} aria-pressed={d === cur} onClick={() => onChange(d.id === 'regular' ? undefined : d.id)}>{d.label}</button>)}
+      </div>
+      <span className="pick-note">{cur.hint}</span>
+    </>
+  );
+}
+
+export function FormatPick({ value, onChange, players, ice }: { value: PlanFormat; onChange: (f: PlanFormat) => void; players: number; ice: IceArea }) {
+  const n = stationCount(players, ice);
+  return (
+    <>
+      <Segmented<PlanFormat> label="How you run it" value={value} onChange={onChange} options={[{ id: 'group', label: 'Everyone together' }, { id: 'stations', label: 'Stations' }]} />
+      {value === 'stations' && <span className="pick-note">{n > 1 ? `${groupsLabel(players, n)}, rotating through ${n} stations. Warm-up and the last game are together.` : 'Needs at least 8 skaters and half ice. Until then, everyone stays together.'}</span>}
+    </>
+  );
+}
+
 export function DrillThumb({ drill, accent }: { drill: Drill; accent: string }) {
-  const html = useMemo(() => drillSvg(drill, { theme: { ...WHITEBOARD, team: accent, pass: accent } }), [drill, accent]);
+  const html = useMemo(() => drillSvg(drill, { theme: teamTheme(accent) }), [drill, accent]);
+  if (photoOnly(drill)) return <div className="thumb"><Photo k={drill.photo!} alt="" /></div>;
   return <div className="thumb" dangerouslySetInnerHTML={{ __html: html }} />;
 }
 
@@ -176,6 +211,13 @@ export function addMinutes(hhmm: string, mins: number): string {
   if (!H12) return `${String(hh).padStart(2, '0')}:${String(mm).padStart(2, '0')}`;
   const h12 = hh % 12 === 0 ? 12 : hh % 12;
   return `${h12}:${String(mm).padStart(2, '0')}`;
+}
+
+/** A little calendar page: Tue / 15 / Dec. */
+export function DateTile({ iso }: { iso: string }) {
+  const d = new Date(iso + 'T12:00:00');
+  const part = (o: Intl.DateTimeFormatOptions) => d.toLocaleDateString(undefined, o);
+  return <div className="plan-date"><span>{part({ weekday: 'short' })}</span><b>{d.getDate()}</b><span>{part({ month: 'short' })}</span></div>;
 }
 
 export function fmtDate(iso: string): string {

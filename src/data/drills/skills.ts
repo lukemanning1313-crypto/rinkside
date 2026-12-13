@@ -40,7 +40,7 @@ export const skillsDrills: Drill[] = [
   },
   {
     id: 'sk-wu-puck-touches',
-    name: 'Neutral Zone Puck Touches',
+    name: 'Puck Touches',
     summary: 'Every player has a puck and skates freely around the neutral zone with soft hands. The coach calls a new skill every 20 seconds (forehand-backhand, one hand, toe drag), and on the whistle everyone makes a tight turn the other way.',
     category: 'warmup',
     ages: ['8U', '10U', '12U', '14U', '16U', '18U', 'Adult'],
@@ -90,7 +90,7 @@ export const skillsDrills: Drill[] = [
     equipment: [],
     coachingPoints: [
       'Follower: eyes on the leader’s chest, not the feet.',
-      'Keep a stick-length gap the whole time; close it, you lose.',
+      'Keep the same ten-foot gap the whole time. Let it close or open and you lose.',
       'Knees bent and ready: you should be able to go any direction at once.',
     ],
     progressions: ['Add a puck: the leader carries, the follower mirrors with stick on the ice.', 'Leader can add quick stops and starts.'],
@@ -154,6 +154,8 @@ export const skillsDrills: Drill[] = [
       { id: 'l10', kind: 'pass', step: 2, delay: 0.65, pts: [[88, 76.4], [109.5, 77.5]] },
     ],
     tags: ['warm-up', 'passing', 'receiving', 'stations'],
+    // same drill as at-pass-partner-catch; kept so practices that already use it still open
+    removed: true,
     source: 'bank',
   },
 
@@ -331,7 +333,7 @@ export const skillsDrills: Drill[] = [
     goalies: 0,
     equipment: [],
     coachingPoints: [
-      'Stop on both skates, knees bent, weight back over the heels: snow, no skid.',
+      'Stop on both skates, knees bent, weight on the balls of your feet: snow, no skid.',
       'First three steps out of the stop are short and quick, on the toes.',
       'Shoulders stay square to where you are going, no spinning around.',
       'Finish through the line, don’t coast into it.',
@@ -455,7 +457,7 @@ export const skillsDrills: Drill[] = [
     equipment: ['Pucks'],
     coachingPoints: [
       'Turn toward the boards, never toward the middle where the checker is.',
-      'Puck on the forehand, out away from your body, the whole turn.',
+      'Puck on the side away from the checker, blade cupped over it, the whole turn.',
       'Drop the inside shoulder and stay low; one push out of the turn.',
       'Come off the wall with your head up and find the net.',
     ],

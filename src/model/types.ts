@@ -128,11 +128,23 @@ export interface Drill {
   game?: GameRules;
   tags: string[];
   source?: 'bank' | 'custom';
+  /** A video or page the coach saved with it. */
+  link?: string;
+  /** Key of a photo kept on this device (a whiteboard, a page from a book). Never travels in a shared link. */
+  photo?: string;
+  /** Deleted by the coach but still in a practice: out of the library, kept so the practice stays whole. */
+  removed?: boolean;
   updatedAt?: number;
 }
 
 /** How a drill went, tapped in after practice. Feeds auto-build and the drill's history. */
 export type Rating = 'hit' | 'ok' | 'flop';
+
+/** What the day calls for. Missing = a regular practice. */
+export type PlanDay = 'pregame' | 'games' | 'hard';
+
+/** One group the whole way, or small groups rotating through stations. */
+export type PlanFormat = 'group' | 'stations';
 
 export interface PlanItem {
   id: string;
@@ -141,7 +153,13 @@ export interface PlanItem {
   notes?: string;
   /** Extra drills run at the same time as stations. */
   stations?: string[];
+  /** Groups move through the stations; minutes cover the whole rotation. Missing = they just run side by side. */
+  rotate?: boolean;
+  /** Which coach runs each station, in station order. They stay put while the groups move. */
+  leads?: string[];
   rating?: Rating;
+  /** For a rotation: how each station went, by drill id. */
+  stationRatings?: Record<string, Rating>;
 }
 
 export interface Plan {
@@ -157,6 +175,10 @@ export interface Plan {
   goalies?: number;
   /** Simple, a mix, or beyond the basics. */
   style?: DrillStyle;
+  format?: PlanFormat;
+  day?: PlanDay;
+  /** Length the coach asked for, when it isn't the season's usual ice time. */
+  iceMinutes?: number;
   items: PlanItem[];
   notes?: string;
   seasonId?: string;
@@ -210,9 +232,19 @@ export interface Season {
   players: number;
   goalies?: number;
   style?: DrillStyle;
+  /** Missing = stations for big young groups, one group otherwise. */
+  format?: PlanFormat;
   slots: SeasonSlot[];
   /** Dates with no practice (holidays, no ice). */
   skip: string[];
+  /** Game days, so the practice before one can be a light one. */
+  games?: SeasonGame[];
+}
+
+export interface SeasonGame {
+  date: string; // YYYY-MM-DD
+  /** Who it's against. */
+  vs?: string;
 }
 
 export interface SeasonWeek {
@@ -226,6 +258,10 @@ export interface SeasonWeek {
 }
 
 export interface Settings {
+  /** 12U or U13. Missing = follow the device's language. */
+  ageNames?: 'us' | 'intl';
+  /** Distances in the drill text. Missing = follow the device's language. */
+  units?: 'ft' | 'm';
   teamName: string;
   accent: string;
   defaultAge: AgeGroup;

@@ -5,7 +5,7 @@ export const coreDrills: Drill[] = [
   {
     id: 'rush-2on1-wall',
     name: '2-on-1 Rush off the Wall',
-    summary: 'D1 hits F1 on the wall. F1 drives wide with the puck while F2 swings through the middle, then a pass across for a one-timer against a backchecking defender.',
+    summary: 'D1 hits F1 on the wall. F1 drives wide with the puck while F2 swings through the middle, then a pass across for a one-timer against one D backing in.',
     category: 'transition',
     ages: ['10U', '12U', '14U', '16U', '18U', 'Adult'],
     level: 'core',
@@ -38,7 +38,7 @@ export const coreDrills: Drill[] = [
       { id: 'l1', kind: 'skate', step: 0, actor: 'f1', pts: [[22, 79], [31, 79.5], [40, 76]] },
       { id: 'l2', kind: 'pass', step: 0, delay: 0.2, pts: [[10, 54], [40, 76]] },
       { id: 'l3', kind: 'carry', step: 1, actor: 'f1', pts: [[40, 76], [70, 79], [100, 79.5], [135, 76], [160, 68]] },
-      { id: 'l4', kind: 'skate', step: 1, actor: 'f2', pts: [[45, 42], [60, 28], [100, 29], [150, 33], [170, 40]] },
+      { id: 'l4', kind: 'skate', step: 1, actor: 'f2', delay: 0.7, pts: [[45, 42], [60, 28], [100, 29], [150, 33], [170, 40]] },
       { id: 'l5', kind: 'backward', step: 1, actor: 'x', delay: 1.5, pts: [[128, 46], [145, 50], [158, 55]] },
       { id: 'l6', kind: 'pass', step: 2, pts: [[162, 67], [170, 41]] },
       { id: 'l7', kind: 'shot', step: 3, pts: [[170, 41], [187.5, 42.5]] },
@@ -79,11 +79,11 @@ export const coreDrills: Drill[] = [
     ],
     lines: [
       { id: 'l1', kind: 'pass', step: 0, pts: [[133, 45], [155, 80], [178, 79], [191, 62]] },
-      { id: 'l2', kind: 'skate', step: 1, actor: 'a1', pts: [[150, 30], [172, 46], [187, 61]] },
-      { id: 'l3', kind: 'skate', step: 1, actor: 'x2', pts: [[162, 56], [176, 66], [184, 67]] },
-      { id: 'l4', kind: 'skate', step: 1, actor: 'a2', pts: [[150, 56], [160, 50], [166, 47]] },
+      { id: 'l2', kind: 'skate', step: 1, actor: 'a2', pts: [[150, 56], [171, 60], [187, 61]] },
+      { id: 'l3', kind: 'skate', step: 1, actor: 'x2', pts: [[162, 56], [174, 69], [184, 69]] },
+      { id: 'l4', kind: 'skate', step: 1, actor: 'a1', pts: [[150, 30], [160, 37], [165, 41]] },
       { id: 'l5', kind: 'backward', step: 1, actor: 'x1', pts: [[162, 30], [172, 36], [176, 40]] },
-      { id: 'l6', kind: 'carry', step: 2, actor: 'a1', pts: [[187, 61], [180, 53], [172, 47]] },
+      { id: 'l6', kind: 'carry', step: 2, actor: 'a2', pts: [[187, 61], [180, 53], [172, 47]] },
       { id: 'l7', kind: 'shot', step: 3, pts: [[170, 45.5], [187.5, 42.5]] },
     ],
     game: {

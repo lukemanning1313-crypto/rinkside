@@ -1,11 +1,13 @@
+import { Photo, photoOnly } from './DrillPhoto.tsx';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import type { PointerEvent as RPointerEvent } from 'react';
 import type { Drill, DrillLine, IceArea, LineKind, ObjectKind, P, RinkObject, Token, TokenKind } from '../model/types.ts';
 import { MOVE_KINDS } from '../model/types.ts';
 import { buildTimeline } from '../model/sim.ts';
 import type { State } from '../model/sim.ts';
-import { lineColor, lineGeometry, objectMarkup, rinkMarkup, tokenColors, WHITEBOARD } from '../model/render.ts';
+import { lineColor, lineGeometry, objectMarkup, rinkMarkup, teamTheme, tokenColors } from '../model/render.ts';
 import type { Theme } from '../model/render.ts';
+import { turn, useSide, useTurned } from '../store/side.ts';
 import { insideRink, viewBox } from '../model/rink.ts';
 import { dist, distToPath, simplify, smooth } from '../model/geometry.ts';
 import { uid } from '../store/store.tsx';
@@ -13,6 +15,9 @@ import { Icon } from './Icon.tsx';
 
 export type Tool = 'select' | 'erase' | TokenKind | ObjectKind | LineKind;
 export type Selection = { type: 'token' | 'object' | 'line'; id: string } | null;
+
+/** A marker stroke on top of the drawing. Never part of the drill. */
+export interface Ink { color: string; pts: P[] }
 
 interface Props {
   drill: Drill;
@@ -25,10 +30,18 @@ interface Props {
   onSelect?: (s: Selection) => void;
   onChange?: (d: Drill) => void;
   onMessage?: (m: string) => void;
+  /** Drawing from where a player ends up moves on to the next step. */
+  onStep?: (step: number) => void;
   controls?: 'full' | 'mini' | 'none';
   autoPlay?: boolean;
   loop?: boolean;
   big?: boolean;
+  /** Stand the rink on end, net at the top: for a phone or tablet held upright. */
+  upright?: boolean;
+  ink?: Ink[];
+  /** Marker in hand: dragging draws instead of anything else. */
+  pen?: string;
+  onInk?: (i: Ink) => void;
 }
 
 type Drag =
@@ -47,6 +60,12 @@ const clampToIce = (p: P): P => {
   return [x, y];
 };
 
+function closest(spots: Record<string, P>, p: P, within: number): { id: string; d: number } | undefined {
+  let best: { id: string; d: number } | undefined;
+  for (const [id, q] of Object.entries(spots)) { const d = dist(q, p); if (d < (best?.d ?? within)) best = { id, d }; }
+  return best;
+}
+
 export function nextLabel(drill: Drill, kind: TokenKind): string {
   const used = new Set(drill.tokens.map((t) => t.label));
   if (kind === 'goalie') return used.has('G') ? 'G2' : 'G';
@@ -57,15 +76,24 @@ export function nextLabel(drill: Drill, kind: TokenKind): string {
 }
 
 export function DrillBoard(props: Props) {
-  const { drill, editable = false, tool = 'select', step = 0, selection = null, controls = 'full' } = props;
+  return photoOnly(props.drill) && !props.editable ? <div className="photo-board"><Photo k={props.drill.photo!} alt={`Photo of ${props.drill.name}`} /></div> : <Board {...props} />;
+}
+
+function Board(props: Props) {
+  const flipped = useTurned(props.drill.id);
+  const shown = useSide(props.drill);
+  const drill = props.editable ? props.drill : shown;
+  const { editable = false, tool = 'select', step = 0, selection = null, controls = 'full' } = props;
   const area = props.area ?? drill.ice;
-  const theme: Theme = useMemo(() => ({ ...WHITEBOARD, team: props.accent ?? WHITEBOARD.team, pass: props.accent ?? WHITEBOARD.pass }), [props.accent]);
+  const theme: Theme = useMemo(() => teamTheme(props.accent), [props.accent]);
   const timeline = useMemo(() => buildTimeline(drill), [drill]);
   const svgRef = useRef<SVGSVGElement>(null);
+  const iceRef = useRef<SVGGElement>(null);
   const [t, setT] = useState(0);
   const [playing, setPlaying] = useState(false);
   const [speed, setSpeed] = useState(1);
   const [drag, setDrag] = useState<Drag>(null);
+  const [wet, setWet] = useState<P[] | null>(null);
   const raf = useRef(0);
   const last = useRef(0);
 
@@ -137,13 +165,14 @@ export function DrillBoard(props: Props) {
     const pt = svg.createSVGPoint();
     pt.x = e.clientX;
     pt.y = e.clientY;
-    const m = svg.getScreenCTM();
+    const m = (iceRef.current ?? svg).getScreenCTM();
     if (!m) return [0, 0];
     const r = pt.matrixTransform(m.inverse());
     return [r.x, r.y];
   };
 
   const stepState = timeline.states[Math.min(step, timeline.states.length - 1)];
+  const afterState = timeline.states[Math.min(step + 1, timeline.states.length - 1)];
 
   const hit = (p: P): Selection => {
     for (const tk of [...drill.tokens].reverse()) if (dist(p, stepState.tokens[tk.id] ?? [tk.x, tk.y]) < 3.8) return { type: 'token', id: tk.id };
@@ -165,7 +194,17 @@ export function DrillBoard(props: Props) {
     props.onSelect?.(null);
   };
 
+  /** The finger that's drawing. A palm or a second hand on the glass is ignored. */
+  const finger = useRef<number | null>(null);
   const onDown = (e: RPointerEvent<SVGSVGElement>) => {
+    if ((wet || drag) && e.pointerId !== finger.current) return;
+    finger.current = e.pointerId;
+    if (props.pen) {
+      e.currentTarget.setPointerCapture?.(e.pointerId);
+      setPlaying(false);
+      setWet([toFeet(e)]);
+      return;
+    }
     if (!editable || animating) return;
     const p = toFeet(e);
     if (tool === 'select') {
@@ -206,6 +245,12 @@ export function DrillBoard(props: Props) {
   };
 
   const onMove = (e: RPointerEvent<SVGSVGElement>) => {
+    if (e.pointerId !== finger.current) return;
+    if (wet) {
+      const p = toFeet(e);
+      if (dist(p, wet[wet.length - 1]) > 0.5) setWet([...wet, p]);
+      return;
+    }
     if (!drag) return;
     const p = toFeet(e);
     if (drag.kind === 'move') setDrag({ ...drag, at: clampToIce(p) });
@@ -215,7 +260,15 @@ export function DrillBoard(props: Props) {
     }
   };
 
-  const onUp = () => {
+  const onUp = (e: RPointerEvent<SVGSVGElement>) => {
+    if (e.pointerId !== finger.current) return;
+    if (wet) {
+      // a tap leaves a dot
+      const pts = wet.length > 1 ? smooth(simplify(wet, 0.3)) : [wet[0], [wet[0][0] + 0.01, wet[0][1]] as P];
+      props.onInk?.({ color: props.pen ?? '#1D2433', pts });
+      setWet(null);
+      return;
+    }
     if (!drag) return;
     const d = drag;
     setDrag(null);
@@ -250,43 +303,65 @@ export function DrillBoard(props: Props) {
     pts = pts.map((q) => [round(q[0]), round(q[1])] as P);
     const line: DrillLine = { id: uid('l'), kind: d.line, step, pts };
     if (isMove) {
-      let best: string | undefined, bd = 6;
-      for (const [id, q] of Object.entries(stepState.tokens)) { const dd = dist(q, raw[0]); if (dd < bd) { bd = dd; best = id; } }
+      const busy = new Set(drill.lines.filter((l) => l.step === step).map((l) => l.actor));
+      let best = closest(stepState.tokens, raw[0], 6);
+      const onward = closest(afterState.tokens, raw[0], 6);
+      // Drawing from the end of someone's route means "and then": it belongs to the next step.
+      if (onward && busy.has(onward.id) && (!best || onward.d < best.d)) { best = onward; line.step = step + 1; }
       if (!best) { props.onMessage?.('Start a skating line on a player.'); return; }
-      line.actor = best;
-      line.pts[0] = [round(stepState.tokens[best][0]), round(stepState.tokens[best][1])];
+      const from = (line.step > step ? afterState : stepState).tokens[best.id];
+      line.actor = best.id;
+      line.pts[0] = [round(from[0]), round(from[1])];
     } else {
-      let best: string | undefined, bd = 8;
-      for (const [id, q] of Object.entries(stepState.pucks)) { const dd = dist(q, raw[0]); if (dd < bd) { bd = dd; best = id; } }
-      if (best) line.pts[0] = [round(stepState.pucks[best][0]), round(stepState.pucks[best][1])];
-      else props.onMessage?.('Drop a puck where the pass starts so it animates.');
+      const moved = (id: string) => { const a = stepState.pucks[id], b = afterState.pucks[id]; return !!a && !!b && dist(a, b) > 1; };
+      const now = closest(stepState.pucks, raw[0], 8);
+      const onward = closest(afterState.pucks, raw[0], 8);
+      if (onward && moved(onward.id) && (!now || onward.d < now.d)) line.step = step + 1;
+      const st = line.step > step ? afterState : stepState;
+      const best = line.step > step ? onward : now;
+      if (best) line.pts[0] = [round(st.pucks[best.id][0]), round(st.pucks[best.id][1])];
       // land passes on a teammate's stick
       const end = line.pts[line.pts.length - 1];
-      for (const q of Object.values(stepState.tokens)) if (dist(q, end) < 4) { line.pts[line.pts.length - 1] = [round(q[0]), round(q[1])]; break; }
+      const catchers = line.kind === 'pass' ? [...Object.values(st.tokens), ...Object.values(afterState.tokens)] : [];
+      for (const q of catchers) if (dist(q, end) < 4) { line.pts[line.pts.length - 1] = [round(q[0]), round(q[1])]; break; }
     }
-    commit({ ...drill, lines: [...drill.lines, line] });
+    // Nobody had a puck there? Put one down, so what was drawn plays.
+    const objects = [...drill.objects];
+    if (line.kind !== 'skate' && line.kind !== 'backward') {
+      const pucks = (line.step > step ? afterState : stepState).pucks;
+      if (!closest(pucks, line.pts[0], isMove ? 7 : 8)) objects.push({ id: uid('o'), kind: 'puck', x: round(line.pts[0][0] + (isMove ? 2 : 0)), y: round(line.pts[0][1] + (isMove ? 1 : 0)) });
+    }
+    const steps = line.step < drill.steps.length ? drill.steps : [...drill.steps, `Step ${line.step + 1}`];
+    commit({ ...drill, objects, steps, lines: [...drill.lines, line] });
+    if (line.step !== step) props.onStep?.(line.step);
   };
 
   // ----- render -----
+  const [vx, vy, vw, vh] = viewBox(area).split(' ').map(Number);
+  const up = !!props.upright;
+  const shape = up ? vh / vw : vw / vh;
+  /** Keeps letters and cones the right way up when the rink is standing on end. */
+  const level = up ? 'rotate(90)' : undefined;
   const markings = useMemo(() => rinkMarkup(theme), [theme]);
   const geoms = useMemo(() => new Map(drill.lines.map((l) => [l.id, lineGeometry(l)])), [drill.lines]);
   const stroke = drag?.kind === 'stroke' ? drag : null;
-  const stepLabel = curStep >= 0 ? drill.steps[curStep] : '';
 
   return (
     <div className={'board' + (props.big ? ' board-big' : '')}>
       <div className="board-ice">
         <svg
           ref={svgRef}
-          viewBox={viewBox(area)}
-          className={editable && !animating ? 'editing tool-' + tool : ''}
+          viewBox={up ? `${vy} ${-(vx + vw)} ${vh} ${vw}` : viewBox(area)}
+          style={{ ['--ar' as string]: shape }}
+          className={props.pen ? 'editing pen' : editable && !animating ? 'editing tool-' + tool : ''}
           onPointerDown={onDown}
           onPointerMove={onMove}
           onPointerUp={onUp}
-          onPointerCancel={() => setDrag(null)}
+          onPointerCancel={(e) => { if (e.pointerId !== finger.current) return; setDrag(null); setWet(null); }}
           role="img"
           aria-label={`Diagram: ${drill.name}`}
         >
+          <g ref={iceRef} transform={up ? 'rotate(-90)' : undefined}>
           <g dangerouslySetInnerHTML={{ __html: markings }} />
           {drill.lines.map((l) => {
             const g = geoms.get(l.id)!;
@@ -310,9 +385,15 @@ export function DrillBoard(props: Props) {
             return (
               <g key={o.id}>
                 {sel && <circle cx={x} cy={y} r={3.2} fill="none" stroke="#FFB800" strokeWidth={0.8} />}
-                <g dangerouslySetInnerHTML={{ __html: objectMarkup({ ...o, x, y }, theme) }} />
+                <g transform={up && o.kind === 'cone' ? `rotate(90 ${x} ${y})` : undefined} dangerouslySetInnerHTML={{ __html: objectMarkup({ ...o, x, y }, theme) }} />
               </g>
             );
+          })}
+          {editable && !animating && drill.tokens.map((tk) => {
+            // where this player ends up: the next line starts here
+            const a = stepState.tokens[tk.id], b = afterState.tokens[tk.id];
+            if (!a || !b || dist(a, b) < 2) return null;
+            return <circle key={'end' + tk.id} cx={b[0]} cy={b[1]} r={3.4} fill={tokenColors(tk, theme).fill} fillOpacity={0.14} stroke={tokenColors(tk, theme).stroke} strokeWidth={0.5} strokeDasharray="1.3 1" />;
           })}
           {drill.tokens.map((tk) => {
             const [x, y] = tokenPos(tk);
@@ -322,19 +403,26 @@ export function DrillBoard(props: Props) {
               <g key={tk.id} transform={`translate(${x.toFixed(2)} ${y.toFixed(2)})`}>
                 {sel && <circle r={4.8} fill="none" stroke="#FFB800" strokeWidth={0.9} />}
                 <circle r={3.4} fill={c.fill} stroke={c.stroke} strokeWidth={0.6} />
-                <text textAnchor="middle" y={1.15} fontSize={tk.label.length > 2 ? 2.5 : 3.1} fontWeight={700} fill={c.ink} style={{ pointerEvents: 'none' }}>
+                <text transform={level} textAnchor="middle" y={1.15} fontSize={tk.label.length > 2 ? 2.5 : 3.1} fontWeight={700} fill={c.ink} style={{ pointerEvents: 'none' }}>
                   {tk.label}
                 </text>
               </g>
             );
           })}
+          {[...(props.ink ?? []), ...(wet ? [{ color: props.pen ?? '#1D2433', pts: wet }] : [])].map((k, i) => (
+            <path key={'ink' + i} d={'M' + k.pts.map((p) => p[0].toFixed(2) + ' ' + p[1].toFixed(2)).join('L')} fill="none" stroke={k.color} strokeWidth={1.1} strokeLinecap="round" strokeLinejoin="round" style={{ pointerEvents: 'none' }} />
+          ))}
+          </g>
         </svg>
-        {animating && stepLabel && controls !== 'none' && (
-          <div className="board-caption">
-            <b>{curStep + 1}</b> {stepLabel}
-          </div>
-        )}
       </div>
+      {controls !== 'none' && drill.steps.length > 0 && (
+        // Under the ice, never on it. Every step is laid out in the same spot so the box doesn't change size as the drill plays.
+        <div className="board-caption" aria-live="off">
+          {drill.steps.map((s, i) => (
+            <span key={i} className={i === Math.max(0, curStep) ? 'on' : ''} aria-hidden={i !== Math.max(0, curStep)}><b>{i + 1}</b>{s}</span>
+          ))}
+        </div>
+      )}
       {controls !== 'none' && (
         <div className="board-controls">
           <button className="btn btn-dark btn-play" onClick={() => { if (t >= timeline.total) setT(0); setPlaying(!playing); }} aria-label={playing ? 'Pause' : 'Play drill'}>
@@ -353,13 +441,18 @@ export function DrillBoard(props: Props) {
           />
           {controls === 'full' && (
             <>
-              <button className="btn btn-ghost btn-sm" onClick={() => { setPlaying(false); setT(0); }} aria-label="Back to start">
+              <button className="btn btn-ghost btn-sm to-start" onClick={() => { setPlaying(false); setT(0); }} aria-label="Back to start">
                 <Icon name="restart" />
               </button>
               <button className="btn btn-ghost btn-sm speed" onClick={() => setSpeed(speed === 1 ? 0.5 : speed === 0.5 ? 2 : 1)} aria-label="Playback speed">
                 {speed}×
               </button>
             </>
+          )}
+          {!editable && (
+            <button className={'btn btn-ghost btn-sm flip' + (flipped ? ' on' : '')} onClick={() => turn(drill.id)} aria-pressed={flipped} aria-label="Run it from the other side" title="Run it from the other side">
+              <Icon name="flip" />
+            </button>
           )}
         </div>
       )}

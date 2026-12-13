@@ -1,6 +1,7 @@
-import type { AgeGroup, Category, Plan, Season, SeasonSlot, SeasonWeek } from './types.ts';
+import type { AgeGroup, Category, Plan, PlanDay, Season, SeasonGame, SeasonSlot, SeasonWeek } from './types.ts';
 import { AGE_GROUPS } from './types.ts';
 import { addDays, dayOfWeek, monday } from './dates.ts';
+import { wasRun } from './history.ts';
 
 // Season planning with plain rules: weekly themes that build on each other and come back around.
 
@@ -62,7 +63,7 @@ export function suggestWeeks(s: Season, uid: () => string): SeasonWeek[] {
   });
 }
 
-export interface Slot { date: string; slot: SeasonSlot }
+export interface Slot { date: string; slot: SeasonSlot; seasonId: string }
 
 /** Every practice date the season's weekly schedule calls for, skipping the days marked off. */
 export function slotsBetween(s: Season, from: string, to: string): Slot[] {
@@ -70,7 +71,7 @@ export function slotsBetween(s: Season, from: string, to: string): Slot[] {
   const last = to < s.end ? to : s.end;
   for (let d = from > s.start ? from : s.start; d <= last; d = addDays(d, 1)) {
     if (s.skip.includes(d)) continue;
-    for (const slot of s.slots) if (slot.dow === dayOfWeek(d)) out.push({ date: d, slot });
+    for (const slot of s.slots) if (slot.dow === dayOfWeek(d)) out.push({ date: d, slot, seasonId: s.id });
   }
   return out;
 }
@@ -95,14 +96,56 @@ export function openSlots(s: Season, plans: Plan[], from: string, to: string): S
   return slotsBetween(s, from, to).filter((x) => !mine.some((p) => p.date === x.date));
 }
 
-/** Same weekdays, one year on (52 weeks), with the themes carried over. */
+/** The game the day after this practice, if there is one. */
+export function gameAfter(s: Season | undefined, date: string): SeasonGame | undefined {
+  return s?.games?.find((g) => g.date === addDays(date, 1));
+}
+
+/** Older groups get a light skate the day before a game. With little kids every hour of ice is for learning. */
+export function dayFor(s: Season | undefined, date: string): PlanDay | undefined {
+  return s && gameAfter(s, date) && !['8U', '10U'].includes(s.age) ? 'pregame' : undefined;
+}
+
+/** The theme of a week with no ice in it. */
+export const BREAK = 'Break';
+
+/**
+ * Holidays, a tournament, no ice: every practice from one day to another comes off. A week with nothing left
+ * becomes a break, and the themes wait until the team is back, unless practices were already built around them.
+ */
+export function takeBreak(s: Season, weeks: SeasonWeek[], plans: Plan[], from: string, to: string, uid: () => string): { skip: string[]; weeks: SeasonWeek[]; off: Plan[]; count: number } {
+  const live = plansIn(s, plans).filter((p) => !p.cancelled);
+  const off = live.filter((p) => p.date >= from && p.date <= to && !wasRun(p));
+  const lost = slotsBetween(s, from, to).map((x) => x.date).filter((d) => !live.some((p) => p.date === d && wasRun(p)));
+  const skip = [...new Set([...s.skip, ...lost])].sort();
+  const after = { ...s, skip };
+  const stays = live.filter((p) => !off.includes(p));
+  const empty = (m: string) => !slotsBetween(after, m, addDays(m, 6)).length && !stays.some((p) => p.date >= m && p.date <= addDays(m, 6));
+  const all = seasonMondays(s);
+  const gone = all.filter((m) => addDays(m, 6) >= from && m <= to && empty(m) && weekFor(weeks, m, s.id)?.focus !== BREAK);
+  const count = new Set([...lost, ...off.map((p) => p.date)]).size;
+  if (!gone.length) return { skip, weeks, off, count };
+  const rest = all.filter((m) => m >= gone[0]);
+  const waits = !stays.some((p) => p.date > addDays(gone[0], 6) && !wasRun(p));
+  const themes = rest.map((m) => weekFor(weeks, m, s.id)).filter((w) => w?.focus !== BREAK);
+  const next: SeasonWeek[] = [];
+  let k = 0;
+  for (const m of rest) {
+    const was = weekFor(weeks, m, s.id);
+    if (gone.includes(m)) next.push({ id: uid(), seasonId: s.id, weekOf: m, focus: BREAK, skills: [] });
+    else if (was?.focus === BREAK || !waits) { if (was) next.push(was); } else { const t = themes[k++]; if (t) next.push({ ...t, id: uid(), seasonId: s.id, weekOf: m }); }
+  }
+  return { skip, weeks: [...weeks.filter((w) => !(rest.includes(w.weekOf) && w.seasonId === s.id)), ...next], off, count };
+}
+
+/** Same weekdays, one year on (52 weeks), with the themes and the breaks carried over. */
 export function nextSeason(s: Season, weeks: SeasonWeek[], uid: () => string): { season: Season; weeks: SeasonWeek[] } {
   const bump = (name: string) => {
     const r = name.replace(/(\d{4})([–-])(\d{2,4})/, (_, a: string, dash: string, b: string) => `${Number(a) + 1}${dash}${String(Number(b) + 1).padStart(b.length, '0')}`);
     return r !== name ? r : `${name} (next)`;
   };
   const ages = AGE_GROUPS;
-  const season: Season = { ...s, id: uid(), name: bump(s.name), start: addDays(s.start, 364), end: addDays(s.end, 364), skip: [], age: ages.includes(s.age) ? s.age : ages[0] };
+  const season: Season = { ...s, id: uid(), name: bump(s.name), start: addDays(s.start, 364), end: addDays(s.end, 364), skip: s.skip.filter((d) => weekFor(weeks, d, s.id)?.focus === BREAK).map((d) => addDays(d, 364)), games: undefined, age: ages.includes(s.age) ? s.age : ages[0] };
   const mine = weeks.filter((w) => w.weekOf >= monday(s.start) && w.weekOf <= s.end && (!w.seasonId || w.seasonId === s.id));
   return { season, weeks: mine.map((w) => ({ ...w, id: uid(), seasonId: season.id, weekOf: addDays(w.weekOf, 364) })) };
 }

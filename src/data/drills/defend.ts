@@ -244,7 +244,7 @@ export const defendDrills: Drill[] = [
     progressions: [
       'Easier: no puck. X skates it at three-quarter speed and D works on the feet.',
       'Harder: X can cut to the middle or stop up and go again.',
-      'Keep score by pairs: D gets 1 for a steal or an offside dump, X gets 1 for crossing the red line with it.',
+      'Keep score by pairs: D gets 1 for a steal or for making X dump it before the red line, X gets 1 for crossing the red line with it.',
     ],
     steps: ['X breaks out, D sprints up to the blue line', 'D goes backward and holds the gap', 'X goes wide, D pivots and shuts the wall'],
     tokens: [

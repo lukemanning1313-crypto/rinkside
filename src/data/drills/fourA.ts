@@ -78,7 +78,7 @@ export const fourADrills: Drill[] = [
     level: 'intro',
     minutes: 10,
     ice: 'zone',
-    players: { min: 3, max: 6 },
+    players: { min: 4, max: 6 },
     goalies: 1,
     equipment: ['Pucks', 'Small net if there is no goalie'],
     coachingPoints: [

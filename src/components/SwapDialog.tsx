@@ -1,6 +1,10 @@
+import { drawnFor } from '../model/solo.ts';
+import { placed } from '../model/place.ts';
 import { useMemo, useState } from 'react';
 import type { Drill, Plan, PlanItem } from '../model/types.ts';
-import { alternatives } from '../model/autobuild.ts';
+import { alternatives, stationAlternatives } from '../model/autobuild.ts';
+import { drillIds, groupSizes, spots } from '../model/stations.ts';
+import { ageName } from '../model/region.ts';
 import { recentWeights } from '../model/planner.ts';
 import { useStore } from '../store/store.tsx';
 import { Icon } from './Icon.tsx';
@@ -9,20 +13,28 @@ import { DrillThumb, Empty, HistoryLine, Modal, ageRange, catInfo, groupLabel, l
 import { VIEWS } from '../model/rink.ts';
 
 // Trade one drill in a plan for another of the same kind that fits the group.
-export function SwapDialog({ plan, item, onSwap, onBrowse, onClose }: { plan: Plan; item: PlanItem; onSwap: (d: Drill) => void; onBrowse: () => void; onClose: () => void }) {
+/** With `station`, finds drills for that one spot: small enough to share the ice, sized for one group. One past the last adds a station. */
+export function SwapDialog({ plan, item, station, onSwap, onBrowse, onClose }: { plan: Plan; item: PlanItem; station?: number; onSwap: (d: Drill) => void; onBrowse: () => void; onClose: () => void }) {
   const store = useStore();
   const [page, setPage] = useState(0);
   const [sheet, setSheet] = useState<number | null>(null);
-  const current = store.drillById(item.drillId);
-  const all = useMemo(
-    () => alternatives(store.drills, current, { age: plan.age, players: plan.players, ice: plan.ice, goalies: plan.goalies, style: plan.style, recent: recentWeights(store.data.plans, plan.date, plan.id), history: store.history, seed: plan.items.indexOf(item) + 11 }, plan.items.map((i) => i.drillId)),
-    [item.id],
+  const ids = drillIds(item);
+  const current = store.drillById(ids[station ?? 0]);
+  const adding = station !== undefined && station >= ids.length;
+  const n = adding ? station + 1 : ids.length;
+  const spot = station === undefined ? undefined : spots(n, plan.ice, plan.goalies ?? 1)[station];
+  const group = spot ? groupSizes(plan.players, n)[0] : plan.players;
+  const inPlan = plan.items.flatMap(drillIds);
+  const fits = useMemo(
+    () => spot ? stationAlternatives(store.drills, current, spot, { age: plan.age, players: group, ice: 'zone', goalies: spot.goalies, style: plan.style, recent: recentWeights(store.data.plans, plan.date, plan.id), history: store.history, seed: (station ?? 0) + 11 }, inPlan) : alternatives(store.drills, current, { age: plan.age, players: plan.players, ice: plan.ice, goalies: plan.goalies, style: plan.style, recent: recentWeights(store.data.plans, plan.date, plan.id), history: store.history, seed: plan.items.indexOf(item) + 11 }, inPlan),
+    [item.id, station],
   );
-  const pages = Math.max(1, Math.ceil(all.length / 3));
+  const all = fits.map((d) => placed(drawnFor(d, group), plan.ice, spot?.kind === 'middle'));
+  const pages = Math.max(1, Math.ceil(fits.length / 3));
   const show = all.slice((page % pages) * 3, (page % pages) * 3 + 3);
   return (
-    <Modal title="Swap this drill" onClose={onClose}>
-      <p className="muted review-sub">Instead of <b>{current?.name ?? 'the missing drill'}</b>{current ? `: other ${catInfo(current.category).label.toLowerCase()} drills that fit ${plan.age} and ${groupLabel(plan.players, plan.goalies)}.` : '.'}</p>
+    <Modal title={adding ? 'Add a station' : spot ? `Swap: ${spot.where}` : 'Swap this drill'} onClose={onClose}>
+      {adding && spot ? <p className="muted review-sub"><b>{spot.where}.</b> These work with {group} skaters, once you’re in {n} groups.</p> : <p className="muted review-sub">Instead of <b>{current?.name ?? 'the missing drill'}</b>{spot ? `: other drills that fit ${spot.where.toLowerCase()} with ${group} skaters.` : current ? `: other ${catInfo(current.category).label.toLowerCase()} drills that fit ${ageName(plan.age)} and ${groupLabel(plan.players, plan.goalies)}.` : '.'}</p>}
       {all.length === 0 && <Empty title="Nothing else of that kind fits">Pick from the whole library instead.</Empty>}
       <div className="swap-list">
         {show.map((d) => (

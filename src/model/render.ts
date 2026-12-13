@@ -41,6 +41,21 @@ export const WHITEBOARD: Theme = {
   cone: '#F28C28',
 };
 
+/** Diagram colors for a team color: the other team, the goalie and passes always stay easy to tell apart. */
+export function teamTheme(accent?: string): Theme {
+  if (!accent) return WHITEBOARD;
+  const n = parseInt(accent.slice(1), 16);
+  const r = (n >> 16) & 255, g = (n >> 8) & 255, b = n & 255;
+  const warm = r > 120 && r > g * 1.6 && r > b * 1.4;
+  const dark = Math.max(r, g, b) < 70;
+  return {
+    ...WHITEBOARD, team: accent,
+    pass: warm || dark ? WHITEBOARD.blue : accent,
+    ...(warm ? { opp: WHITEBOARD.blue, oppInk: '#173CA6' } : {}),
+    ...(dark ? { goalie: '#64748B' } : {}),
+  };
+}
+
 export function lineColor(kind: DrillLine['kind'], th: Theme): string {
   return kind === 'pass' ? th.pass : kind === 'shot' ? th.shot : th.ink;
 }
@@ -162,12 +177,16 @@ export function drillSvg(drill: Drill, opts: { state?: State; area?: IceArea; th
     for (const l of drill.lines) {
       if (seen.has(l.step)) continue;
       seen.add(l.step);
+      // a goalie's little pushes: the number would cover the move (the steps are listed under the ice anyway)
+      if (drill.lines.filter((x) => x.step === l.step).every((x) => span(x.pts) < 9)) continue;
       const mid = smooth(l.pts)[Math.floor(smooth(l.pts).length / 2)];
       s += `<g transform="translate(${mid[0].toFixed(1)} ${(mid[1] - 3.6).toFixed(1)})"><circle r="2.1" fill="#FFFFFF" stroke="${th.ink}" stroke-width="0.4"/><text text-anchor="middle" y="0.9" font-size="2.6" font-weight="700" fill="${th.ink}">${l.step + 1}</text></g>`;
     }
   }
   return s + '</svg>';
 }
+
+const span = (p: P[]): number => p.slice(1).reduce((a, q, i) => a + Math.hypot(q[0] - p[i][0], q[1] - p[i][1]), 0);
 
 function esc(s: string) {
   return s.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]!);

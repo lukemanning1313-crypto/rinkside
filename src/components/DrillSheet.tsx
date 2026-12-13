@@ -3,7 +3,9 @@ import type { Drill } from '../model/types.ts';
 import { DrillBoard } from './DrillBoard.tsx';
 import { Icon } from './Icon.tsx';
 import { ShareDialog } from './ShareDialog.tsx';
+import { asPlanned } from '../model/fit.ts';
 import { ShowBoard } from './ShowBoard.tsx';
+import { DrillNotes } from './DrillNotes.tsx';
 import { HistoryLine, toast } from './ui.tsx';
 import { isBank, useStore } from '../store/store.tsx';
 import { go } from '../store/router.ts';
@@ -11,7 +13,9 @@ import { shareLink } from '../store/share.ts';
 import { AddToPlan, DrillDetails, copyDrill } from '../screens/DrillScreen.tsx';
 
 // A drill as a pop-up card over the library: scroll it, flip to the next one, close and land where you were.
-export function DrillSheet({ list, index, onIndex, onClose, onPick, pickLabel, inPlan }: {
+export function DrillSheet({ list, index, onIndex, onClose, onPick, pickLabel, inPlan, goalies }: {
+  /** Goalies at the practice it's opened from: none means an open net in the drawing. */
+  goalies?: number;
   list: Drill[];
   index: number;
   onIndex: (i: number) => void;
@@ -26,6 +30,8 @@ export function DrillSheet({ list, index, onIndex, onClose, onPick, pickLabel, i
   const [addTo, setAddTo] = useState(false);
   const [share, setShare] = useState<string | null>(null);
   const [show, setShow] = useState(false);
+  const showing = useRef(false);
+  showing.current = show;
   const body = useRef<HTMLDivElement>(null);
   const touch = useRef<{ x: number; y: number } | null>(null);
   const pushed = useRef(false);
@@ -34,7 +40,8 @@ export function DrillSheet({ list, index, onIndex, onClose, onPick, pickLabel, i
   useEffect(() => {
     history.pushState({ rinksideSheet: true }, '');
     pushed.current = true;
-    const onPop = () => { pushed.current = false; onClose(); };
+    // with the full-screen board up, "back" is the board's to handle
+    const onPop = () => { if (showing.current) return; pushed.current = false; onClose(); };
     window.addEventListener('popstate', onPop);
     document.body.style.overflow = 'hidden';
     return () => { window.removeEventListener('popstate', onPop); document.body.style.overflow = ''; };
@@ -58,7 +65,8 @@ export function DrillSheet({ list, index, onIndex, onClose, onPick, pickLabel, i
   const fav = store.data.favorites.includes(d.id);
   const edit = () => {
     if (isBank(d)) {
-      const c = copyDrill(d);
+      // the original, not the version redrawn for one skater or half ice
+      const c = copyDrill(store.drillById(d.id) ?? d);
       store.saveDrill(c);
       toast('Copied to My drills. Edit away.');
       leaveTo(`drill/${c.id}/edit`);
@@ -92,7 +100,7 @@ export function DrillSheet({ list, index, onIndex, onClose, onPick, pickLabel, i
             }
           }}
         >
-          <DrillBoard key={d.id} drill={d} accent={store.data.settings.accent} autoPlay loop />
+          <DrillBoard key={d.id} drill={asPlanned(d, goalies)} accent={store.data.settings.accent} autoPlay loop />
           <div className="sheet-actions">
             {onPick ? (
               <button className="btn btn-primary" onClick={() => { onPick(d); close(); }}><Icon name="plus" />{pickLabel ?? 'Add'}</button>
@@ -104,15 +112,16 @@ export function DrillSheet({ list, index, onIndex, onClose, onPick, pickLabel, i
             <button className={'btn btn-ghost' + (fav ? ' fav' : '')} onClick={() => store.toggleFavorite(d.id)} aria-label={fav ? 'Remove from favorites' : 'Add to favorites'}><Icon name="star" filled={fav} /><span className="hide-sm">{fav ? 'Saved' : 'Favorite'}</span></button>
             {!inPlan && <button className="btn btn-ghost" onClick={() => setShow(true)} aria-label="Show the players, full screen"><Icon name="expand" /><span className="hide-sm">Show players</span></button>}
             {!onPick && <button className="btn btn-ghost" onClick={edit}><Icon name="edit" /><span className="hide-sm">{isBank(d) ? 'Copy & edit' : 'Edit'}</span></button>}
-            {!onPick && store.data.settings.modules.sharing && <button className="btn btn-ghost" onClick={async () => setShare(await shareLink({ kind: 'drill', drill: d }))} aria-label="Share"><Icon name="share" /></button>}
+            {!onPick && store.data.settings.modules.sharing && <button className="btn btn-ghost" onClick={async () => setShare(await shareLink({ kind: 'drill', drill: store.drillById(d.id) ?? d }))} aria-label="Share"><Icon name="share" /></button>}
           </div>
           <HistoryLine r={store.history.get(d.id)} />
+          <DrillNotes drillId={d.id} />
           <DrillDetails d={d} />
         </div>
       </div>
-      {show && <ShowBoard drill={d} accent={store.data.settings.accent} onClose={() => setShow(false)} />}
-      {addTo && <div onClick={(e) => e.stopPropagation()}><AddToPlan drill={d} onClose={() => setAddTo(false)} /></div>}
-      {share && <div onClick={(e) => e.stopPropagation()}><ShareDialog url={share} title={`Share “${d.name}”`} onClose={() => setShare(null)} /></div>}
+      {show && <ShowBoard drill={asPlanned(d, goalies)} accent={store.data.settings.accent} onClose={() => setShow(false)} />}
+      {addTo && <div onClick={(e) => e.stopPropagation()}><AddToPlan drill={d} onClose={() => setAddTo(false)} leave={leaveTo} /></div>}
+      {share && <div onClick={(e) => e.stopPropagation()}><ShareDialog url={share} title={`Share “${d.name}”`} photo={!!d.photo} onClose={() => setShare(null)} /></div>}
     </div>
   );
 }

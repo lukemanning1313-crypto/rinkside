@@ -115,7 +115,7 @@ export const pairsDrills: Drill[] = [
     noGoalie: 'Put a puck on each side of the crease. Score by hitting one.',
     equipment: ['Pucks'],
     coachingPoints: [
-      'Push the puck out front with one hand and run. No stickhandling until the hash marks.',
+      'Push the puck out front with one hand and go. No stickhandling until the hash marks.',
       'Cut across their path to get them on your back.',
       'Chaser: skate through the hands, lift the stick, stay off the body.',
       'Pick your move before the top of the circles.',
@@ -211,7 +211,7 @@ export const pairsDrills: Drill[] = [
     coachingPoints: [
       'Carrier: attack the D’s feet, then move it.',
       'Away from the puck: stick down, stay even with the far post.',
-      'Pass it flat and hard, into the skates is too late.',
+      'Flat, hard pass, on the tape. Wait until you’re in the D’s skates and it’s too late.',
       'Defender: middle of the ice, stick in the pass lane.',
     ],
     progressions: ['Easier: the defender has no stick.', 'Harder: five seconds to get a shot.'],

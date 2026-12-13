@@ -12,9 +12,13 @@ import { teamBDrills } from './teamB.ts';
 import { defendDrills } from './defend.ts';
 import { levelsDrills } from './levels.ts';
 import { pairsDrills } from './pairs.ts';
+import { openerDrills } from './openers.ts';
+import { goalieDrills } from './goalies.ts';
+import { basicsDrills } from './basics.ts';
+import { lessonDrills } from './lessons.ts';
 import { coachNotes } from './coachNotes.ts';
 
-const all: Drill[] = [...coreDrills, ...skillsDrills, ...attackDrills, ...gamesDrills, ...funADrills, ...funBDrills, ...fourADrills, ...fourBDrills, ...teamADrills, ...teamBDrills, ...defendDrills, ...levelsDrills, ...pairsDrills];
+const all: Drill[] = [...coreDrills, ...skillsDrills, ...attackDrills, ...gamesDrills, ...funADrills, ...funBDrills, ...fourADrills, ...fourBDrills, ...teamADrills, ...teamBDrills, ...defendDrills, ...levelsDrills, ...pairsDrills, ...openerDrills, ...goalieDrills, ...basicsDrills, ...lessonDrills];
 
 export const drillBank: Drill[] = all.map((d) => {
   const n = coachNotes[d.id];
