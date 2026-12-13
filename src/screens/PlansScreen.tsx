@@ -10,6 +10,7 @@ import { useStore, uid } from '../store/store.tsx';
 import { go } from '../store/router.ts';
 import { Icon } from '../components/Icon.tsx';
 import { Empty, Modal, Segmented, Stepper, catInfo, fmtDate, fmtTime, toast } from '../components/ui.tsx';
+import { loadRun } from './RunScreen.tsx';
 import { ReviewDialog } from '../components/ReviewDialog.tsx';
 
 export function planMinutes(p: Plan): number {
@@ -181,7 +182,7 @@ function NextCard({ p }: { p: Plan }) {
       </button>
       {gear.length > 0 && <p className="gear"><b>Bring:</b> {gear.join(' · ')}</p>}
       <div className="next-actions">
-        <button className="btn btn-dark btn-lg" onClick={() => go(`run/${p.id}`)} disabled={!p.items.length}><Icon name="whistle" />Run practice</button>
+        <button className="btn btn-dark btn-lg" onClick={() => go(`run/${p.id}`)} disabled={!p.items.length}><Icon name="whistle" />{loadRun(p.id) ? 'Back to practice' : 'Run practice'}</button>
         <button className="btn btn-lg" onClick={() => go(`plan/${p.id}`)}>Open</button>
       </div>
     </section>

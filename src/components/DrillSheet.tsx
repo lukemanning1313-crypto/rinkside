@@ -3,6 +3,7 @@ import type { Drill } from '../model/types.ts';
 import { DrillBoard } from './DrillBoard.tsx';
 import { Icon } from './Icon.tsx';
 import { ShareDialog } from './ShareDialog.tsx';
+import { ShowBoard } from './ShowBoard.tsx';
 import { HistoryLine, toast } from './ui.tsx';
 import { isBank, useStore } from '../store/store.tsx';
 import { go } from '../store/router.ts';
@@ -22,6 +23,7 @@ export function DrillSheet({ list, index, onIndex, onClose, onPick, pickLabel }:
   const d = list[index];
   const [addTo, setAddTo] = useState(false);
   const [share, setShare] = useState<string | null>(null);
+  const [show, setShow] = useState(false);
   const body = useRef<HTMLDivElement>(null);
   const touch = useRef<{ x: number; y: number } | null>(null);
   const pushed = useRef(false);
@@ -41,14 +43,14 @@ export function DrillSheet({ list, index, onIndex, onClose, onPick, pickLabel }:
   useEffect(() => { body.current?.scrollTo({ top: 0 }); }, [index]);
   useEffect(() => {
     const k = (e: KeyboardEvent) => {
-      if (addTo || share) return;
+      if (addTo || share || show) return;
       if (e.key === 'Escape') close();
       if (e.key === 'ArrowRight' && index < list.length - 1) onIndex(index + 1);
       if (e.key === 'ArrowLeft' && index > 0) onIndex(index - 1);
     };
     window.addEventListener('keydown', k);
     return () => window.removeEventListener('keydown', k);
-  }, [index, list.length, addTo, share]);
+  }, [index, list.length, addTo, share, show]);
 
   if (!d) return null;
   const fav = store.data.favorites.includes(d.id);
@@ -96,6 +98,7 @@ export function DrillSheet({ list, index, onIndex, onClose, onPick, pickLabel }:
               <button className="btn btn-primary" onClick={() => setAddTo(true)}><Icon name="plus" />Add to plan</button>
             )}
             <button className={'btn btn-ghost' + (fav ? ' fav' : '')} onClick={() => store.toggleFavorite(d.id)} aria-label={fav ? 'Remove from favorites' : 'Add to favorites'}><Icon name="star" filled={fav} /><span className="hide-sm">{fav ? 'Saved' : 'Favorite'}</span></button>
+            <button className="btn btn-ghost" onClick={() => setShow(true)} aria-label="Show the players, full screen"><Icon name="expand" /><span className="hide-sm">Show players</span></button>
             {!onPick && <button className="btn btn-ghost" onClick={edit}><Icon name="edit" /><span className="hide-sm">{isBank(d) ? 'Copy & edit' : 'Edit'}</span></button>}
             {!onPick && store.data.settings.modules.sharing && <button className="btn btn-ghost" onClick={async () => setShare(await shareLink({ kind: 'drill', drill: d }))} aria-label="Share"><Icon name="share" /></button>}
           </div>
@@ -103,6 +106,7 @@ export function DrillSheet({ list, index, onIndex, onClose, onPick, pickLabel }:
           <DrillDetails d={d} />
         </div>
       </div>
+      {show && <ShowBoard drill={d} accent={store.data.settings.accent} onClose={() => setShow(false)} />}
       {addTo && <div onClick={(e) => e.stopPropagation()}><AddToPlan drill={d} onClose={() => setAddTo(false)} /></div>}
       {share && <div onClick={(e) => e.stopPropagation()}><ShareDialog url={share} title={`Share “${d.name}”`} onClose={() => setShare(null)} /></div>}
     </div>

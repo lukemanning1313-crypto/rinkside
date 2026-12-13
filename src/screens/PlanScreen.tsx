@@ -18,6 +18,7 @@ import { addDays, today } from '../model/dates.ts';
 import { copyPlan } from '../model/planner.ts';
 import { openSlots, seasonOn } from '../model/season.ts';
 import { gearFor } from '../model/gear.ts';
+import { bothEndsNote } from '../model/fit.ts';
 
 export function PlanScreen({ id }: { id: string }) {
   const store = useStore();
@@ -146,6 +147,7 @@ export function PlanScreen({ id }: { id: string }) {
                     <span className="item-text">
                       <b>{d?.name ?? 'Missing drill'}</b>
                       <span className="muted">{d && <CatTag c={d.category} />}{(it.stations?.length ?? 0) > 0 && ` + ${it.stations!.length} station${it.stations!.length > 1 ? 's' : ''}`}{it.rating === 'hit' ? ' Loved it' : it.rating === 'flop' ? ' Flopped' : ''}</span>
+                      {d && bothEndsNote(d, plan.players, plan.ice) && <span className="ends">{bothEndsNote(d, plan.players, plan.ice)}</span>}
                     </span>
                   </button>
                   <div className="item-controls">

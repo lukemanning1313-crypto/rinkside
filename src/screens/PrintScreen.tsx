@@ -6,6 +6,7 @@ import { addMinutes, fmtTime, ageRange, catInfo, fmtDate } from '../components/u
 import { planMinutes } from './PlansScreen.tsx';
 import { VIEWS } from '../model/rink.ts';
 import { gearFor } from '../model/gear.ts';
+import { bothEndsNote } from '../model/fit.ts';
 
 // One printable practice sheet: the plan at a glance, then each drill with its diagram and cues.
 export function PrintScreen({ id }: { id: string }) {
@@ -58,6 +59,7 @@ export function PrintScreen({ id }: { id: string }) {
             <section key={it.id + did} className="print-drill">
               <h2><span>{n + 1}{k ? String.fromCharCode(97 + k) : ''}</span>{d.name} <small>{it.minutes} min · {VIEWS[d.ice].label} · {ageRange(d)}</small></h2>
               <div className="print-diagram" dangerouslySetInnerHTML={{ __html: drillSvg(d, { theme }) }} />
+              {bothEndsNote(d, plan.players, plan.ice) && <p><b>{bothEndsNote(d, plan.players, plan.ice)}.</b></p>}
               <p>{d.summary}</p>
               {d.game && <p><b>Rules:</b> {d.game.scoring} {d.game.rounds} {d.game.constraints.join(' ')}</p>}
               {d.game?.twist && <p><b>Twist:</b> {d.game.twist}</p>}

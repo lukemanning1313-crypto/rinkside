@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import type { AgeGroup, Category, Drill, IceArea } from '../model/types.ts';
 import { AGE_GROUPS, CATEGORIES } from '../model/types.ts';
 import { VIEWS } from '../model/rink.ts';
+import { bothEnds, sizeFit } from '../model/fit.ts';
 import type { History } from '../model/history.ts';
 import { useStore, isBank } from '../store/store.tsx';
 import { go } from '../store/router.ts';
@@ -27,7 +28,7 @@ export function filterDrills(drills: Drill[], f: Filters, favorites: string[], h
     if (f.cat !== 'all' && d.category !== f.cat) return false;
     if (f.age !== 'all' && !d.ages.includes(f.age)) return false;
     if (f.ice !== 'all' && d.ice !== f.ice) return false;
-    if (f.players && (d.players.min > f.players || d.players.max < f.players)) return false;
+    if (f.players && !sizeFit(d, f.players, f.ice === 'all' || f.ice === 'full' ? 'full' : d.ice)) return false;
     if (f.only === 'favorites' && !favorites.includes(d.id)) return false;
     if (f.only === 'mine' && isBank(d)) return false;
     if (f.only === 'loved' && !(history.get(d.id)?.hits)) return false;
@@ -40,7 +41,7 @@ export function filterDrills(drills: Drill[], f: Filters, favorites: string[], h
 /** With a group size set, drills built closest to that size come first. */
 export function sortForGroup(list: Drill[], n: number): Drill[] {
   if (!n) return list;
-  const fit = (d: Drill) => (n - d.players.min) + Math.max(0, d.players.max - n) / 4 - (d.tags.includes(`${n} skaters`) ? 10 : 0);
+  const fit = (d: Drill) => (d.players.max < n ? 40 : 0) + (n - d.players.min) + Math.max(0, d.players.max - n) / 4 - (d.tags.includes(`${n} skaters`) ? 10 : 0);
   return [...list].sort((a, b) => fit(a) - fit(b));
 }
 
@@ -119,6 +120,7 @@ export function DrillBrowser({ onPick, initial, pickLabel, persist }: { onPick?:
                     <Tag>{ageRange(d)}</Tag>
                     <Tag>{d.minutes}′</Tag>
                     <Tag>{d.players.min === d.players.max ? d.players.min : `${d.players.min}–${d.players.max}`} skaters</Tag>
+                    {f.players > 0 && bothEnds(d, f.players, 'full') && <Tag>Both ends</Tag>}
                     {!isBank(d) && <Tag>Mine</Tag>}
                   </div>
                 </div>

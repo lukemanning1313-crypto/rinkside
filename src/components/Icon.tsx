@@ -36,6 +36,7 @@ const PATHS: Record<string, string> = {
   rink: 'M7 5h10a5 5 0 0 1 5 5v4a5 5 0 0 1-5 5H7a5 5 0 0 1-5-5v-4a5 5 0 0 1 5-5zM12 5v14M8 5v14M16 5v14',
   bolt: 'M13 3L5 14h6l-1 7 8-11h-6z',
   swap: 'M7 4L3 8l4 4M3 8h14M17 20l4-4-4-4M21 16H7',
+  expand: 'M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5',
   dots: 'M5 12h.01M12 12h.01M19 12h.01',
   select: 'M6 3l12 9-5.5 1.2L15 19l-2.5 1.2-2.6-5.7L6 18z',
   eraser: 'M8 20h12M5.5 14.5l8-8 5 5-6 6H9z',

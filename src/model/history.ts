@@ -29,5 +29,6 @@ export function buildHistory(plans: Plan[]): History {
 /** How much auto-build should lean toward (above 1) or away from (below 1) a drill. */
 export function ratingWeight(r?: DrillRecord): number {
   if (!r) return 1;
-  return Math.max(0.12, Math.min(2.4, 1 + 0.5 * r.hits - 0.6 * r.flops));
+  const net = r.hits - r.flops;
+  return net < 0 ? 0.12 / -net : Math.min(2.4, 1 + 0.5 * net);
 }

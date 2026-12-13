@@ -2,6 +2,7 @@ import type { AgeGroup, Category, Drill, IceArea, Plan, PlanItem } from './types
 import { AGE_GROUPS } from './types.ts';
 import type { History } from './history.ts';
 import { ratingWeight } from './history.ts';
+import { bothEnds, maxSkaters, sizeFit } from './fit.ts';
 
 // Builds a practice from the drill bank with plain rules: no AI, no network.
 // Shape: warm-up → skating → skill blocks (weighted to the focus) → compete game → (systems for older groups) → cool-down.
@@ -35,9 +36,10 @@ function rng(seed: number) {
 }
 
 /** How well a drill suits this group right now. Higher = better. */
-function suit(d: Drill, inp: Pick<BuildInput, 'age' | 'players' | 'recent' | 'history'>): number {
+function suit(d: Drill, inp: Pick<BuildInput, 'age' | 'players' | 'ice' | 'recent' | 'history'>): number {
   // prefer drills built for this group size over ones that merely tolerate it
-  const size = (d.tags.includes(`${inp.players} skaters`) ? 2.2 : 1) / (1 + Math.max(0, inp.players - d.players.min) / 4 + Math.max(0, d.players.max - inp.players) / 16);
+  const each = bothEnds(d, inp.players, inp.ice) ? inp.players / 2 : inp.players;
+  const size = ((d.tags.includes(`${inp.players} skaters`) ? 2.2 : 1) * Math.max(0.3, sizeFit(d, inp.players, inp.ice))) / (1 + Math.max(0, each - d.players.min) / 8 + Math.max(0, maxSkaters(d, inp.ice) - inp.players) / 16);
   return (inp.recent[d.id] ?? 1) * (d.ages.includes(inp.age) ? 1.6 : 1) * size * ratingWeight(inp.history?.get(d.id));
 }
 
@@ -48,7 +50,7 @@ export function alternatives(bank: Drill[], current: Drill | undefined, inp: Omi
   const fits = (d: Drill, slack: number, strict: boolean) =>
     (!current || d.category === current.category) && d.id !== current?.id && !exclude.includes(d.id) &&
     d.ages.some((a) => Math.abs(AGE_GROUPS.indexOf(a) - ageIdx) <= slack) &&
-    (!strict || (ICE_FITS[inp.ice].includes(d.ice) && d.players.min <= inp.players && d.players.max >= inp.players));
+    (!strict || (ICE_FITS[inp.ice].includes(d.ice) && sizeFit(d, inp.players, inp.ice) > 0));
   const strict = bank.filter((d) => fits(d, 0, true));
   const list = strict.length >= 3 ? strict : [...strict, ...bank.filter((d) => !strict.includes(d) && fits(d, 1, true))];
   return list.map((d) => ({ d, w: suit(d, inp) * (0.8 + 0.4 * rand()) })).sort((a, b) => b.w - a.w).map((x) => x.d);
@@ -94,7 +96,7 @@ export function buildPractice(bank: Drill[], inp: BuildInput, uid: () => string)
         if (!b.cats.includes(d.category) || used.has(d.id)) return false;
         const okAge = d.ages.some((a) => Math.abs(AGE_GROUPS.indexOf(a) - ageIdx) <= ageSlack);
         const okIce = iceStrict ? ICE_FITS[inp.ice].includes(d.ice) : true;
-        const okSize = d.players.min <= Math.max(inp.players, 2) && (ageSlack > 1 || d.players.max >= inp.players);
+        const okSize = ageSlack > 1 ? d.players.min <= Math.max(inp.players, 2) : sizeFit(d, Math.max(inp.players, 2), inp.ice) > 0;
         return okAge && okIce && okSize;
       });
       if (!cands.length) return undefined;
